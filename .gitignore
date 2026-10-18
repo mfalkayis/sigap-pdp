@@ -1,0 +1,33 @@
+# Laravel / application
+/vendor/
+/node_modules/
+/public/hot
+/public/storage
+/storage/*.key
+.env
+.env.backup
+.env.production
+
+# Composer
+composer.phar
+
+# IDE / Editor
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker/mysql/data/
+
+# Laravel logs & cache
+/storage/logs/*.log
+bootstrap/cache/*.php
