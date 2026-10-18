@@ -215,3 +215,72 @@ Sesuai batasan sistem pada **SRS Bagian 2.5 Nomor 5** (*"Seluruh antarmuka, labe
 10. **`resources/views/auth/login.blade.php`**:
     Halaman masuk sistem yang diselaraskan ke tema Clean Light Mode dan Bahasa Inggris formal.
 
+---
+
+# Dokumentasi Teknis: Modul Unggah Bukti & Linimasa Kronologi (Fase 4)
+**Aplikasi:** SiGAP-PDP  
+**Dokumen Acuan:** SDD Bab 3.4 (Tabel 3.4.4 & 3.4.5), SDD Bab 3.5 (Tabel 3.5.2 & 3.5.3), SRS UC-04, UC-05, & NFR-18  
+**Branch:** `feature/incident-details-evidence`  
+
+---
+
+## 1. Latar Belakang & Kebutuhan Regulasi
+Sesuai amanat **UU PDP No. 27 Tahun 2022** dan panduan teknis pelaporan insiden:
+1. **Digital Chain of Custody (Rantai Bukti Digital)**: Setiap berkas bukti (*server log*, *database dump*, tangkapan layar) atau catatan narasi investigasi forensik harus terdokumentasi rapi lengkap dengan siapa yang mengunggah, ukuran berkas, dan stempel waktu (*timestamp*).
+2. **Linimasa Kronologi Kejadian (Incident Timeline)**: Rekonstruksi urutan peristiwa dari waktu insiden pertama kali terdeteksi, eskalasi, hingga tindakan penanggulangan harus tersusun kronologis (UC-05).
+3. **Sanitasi Data Pribadi Otomatis (NFR-18)**: Sebelum berkas log atau narasi disimpan dan dianalisis lebih lanjut (termasuk oleh modul AI di fase berikutnya), sistem secara otomatis menyamarkan (*masking*) data pribadi seperti alamat email (`u***@domain.com`) dan deretan angka identitas kependudukan/nomor telepon (`3201******01`) untuk mencegah kebocoran data sekunder di dalam sistem.
+
+---
+
+## 2. Rincian dan Fungsi File yang Dibuat / Diubah pada Fase 4
+
+### A. Lapisan Struktur Database & Enum
+1. **`app/Enums/EvidenceType.php`**:
+   Mengunci tipe bukti: `LOG` (berkas log/audit trail) dan `NARRATIVE` (catatan/observasi investigator).
+2. **`app/Enums/TimelineOrigin.php`**:
+   Menandai sumber asal entri kronologi: `MANUAL` (dibuat petugas) atau `AI` (dihasilkan otomatis oleh ekstraksi LLM).
+3. **`app/Enums/TimelineVerificationStatus.php`**:
+   Menandai validitas entri: `PENDING` (menunggu verifikasi), `VERIFIED` (terverifikasi valid), dan `REJECTED` (ditolak).
+4. **`database/migrations/2026_10_18_093437_create_evidences_table.php`**:
+   Membuat tabel `evidences` (Tabel 3.5.2 SDD) menyimpan path berkas, konten asli, konten tersanitasi (`masked_content`), ukuran byte, serta relasi ke `incidents` dan `users`.
+5. **`database/migrations/2026_10_18_093459_create_timeline_entries_table.php`**:
+   Membuat tabel `timeline_entries` (Tabel 3.5.3 SDD) menyimpan waktu kejadian (`event_time`), deskripsi, sumber rujukan bukti (`evidence_id`), asal pembuatan, dan status verifikasi.
+
+### B. Lapisan Model Eloquent
+6. **`app/Models/Evidence.php`**:
+   Model berkas bukti dengan relasi ke `incident` dan `uploader` (User).
+7. **`app/Models/TimelineEntry.php`**:
+   Model entri kronologi dengan relasi ke `incident`, `evidence`, dan `updater` (User).
+8. **`app/Models/Incident.php`**:
+   Menambahkan relasi `evidences()` (hasMany urut dari bukti terbaru) dan `timelineEntries()` (hasMany urut kronologis menaik).
+
+### C. Lapisan Controller & Routing
+9. **`app/Http/Controllers/EvidenceController.php`**:
+   - Menangani penyimpanan bukti via `store()` (UC-04).
+   - Menjalankan regex masking otomatis via `maskPersonalData()` (NFR-18).
+   - Otomatis mencatat entri kronologi awal ke `timeline_entries` saat bukti baru diunggah.
+10. **`app/Http/Controllers/IncidentController.php`**:
+    Menambahkan method `show(int $id)` untuk memuat insiden beserta relasi pembuat, berkas bukti, dan kronologi linimasa (UC-04 & UC-05).
+11. **`routes/web.php`**:
+    - `GET /incidents/{id}`: Menampilkan detail insiden (dapat diakses DPO, IT Staff, Management).
+    - `POST /incidents/{id}/evidence`: Unggah bukti (diproteksi khusus DPO dan IT Staff via middleware `role:DPO,IT_STAFF`).
+
+### D. Lapisan Antarmuka (Views)
+12. **`resources/views/incidents/show.blade.php`**:
+    Halaman detail insiden berstandar *Clean Enterprise Light Mode*:
+    - Banner indikator tenggat 72 jam regulasi UU PDP.
+    - Kartu spesifikasi insiden & konteks deskripsi.
+    - Linimasa kronologi visual dengan penanda asal (*Manual* vs *AI Assisted*) dan status verifikasi (*Verified* vs *Pending*).
+    - Formulir unggah bukti interaktif dengan *switch toggle* antara Server Log dan Narasi.
+    - Repositori rantai bukti digital (*Chain of Custody*) dilengkapi pratinjau konten tersanitasi (*masked preview*).
+13. **`resources/views/incidents/index.blade.php`**:
+    Memperbarui tabel dasbor dengan kolom *Action* dan link langsung dari nomor tiket ke halaman detail insiden.
+
+### E. Lapisan Pengujian Otomatis (Feature Tests)
+14. **`tests/Feature/EvidenceTest.php`**:
+    Memvalidasi 4 skenario fungsional dan keamanan:
+    1. Akses halaman detail dan linimasa oleh pengguna terautentikasi.
+    2. Unggah bukti berkas log oleh DPO dan otomatisasi entri kronologi.
+    3. Sanitasi otomatis data pribadi (NFR-18) pada teks bukti.
+    4. Pencegahan peran Management mengunggah bukti (RBAC 403 Forbidden).
+

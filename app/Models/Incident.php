@@ -66,6 +66,22 @@ class Incident extends Model
     }
 
     /**
+     * Relasi ke seluruh berkas/narasi bukti (Evidence).
+     */
+    public function evidences(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Evidence::class)->orderBy('uploaded_at', 'desc');
+    }
+
+    /**
+     * Relasi ke linimasa kronologi kejadian (TimelineEntry).
+     */
+    public function timelineEntries(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(TimelineEntry::class)->orderBy('event_time', 'asc');
+    }
+
+    /**
      * Otomatis menghasilkan kode insiden berikutnya (contoh: INC-2026-001).
      */
     public static function generateNextCode(): string

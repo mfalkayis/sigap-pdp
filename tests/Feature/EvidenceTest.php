@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\EvidenceType;
+use App\Enums\IncidentStatus;
+use App\Enums\PersonalDataInvolvement;
+use App\Enums\UserRole;
+use App\Models\Incident;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class EvidenceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Skenario 1: Pengguna yang sudah login dapat melihat detail insiden dan linimasa (UC-04, UC-05).
+     */
+    public function test_authenticated_user_can_view_incident_detail_and_timeline(): void
+    {
+        $dpo = User::factory()->create([
+            'role' => UserRole::DPO,
+        ]);
+
+        $incident = Incident::create([
+            'code' => 'INC-2026-001',
+            'title' => 'Core Database Unauthorized Access',
+            'discovered_at' => now(),
+            'affected_system' => 'Auth Microservice',
+            'involves_personal_data' => PersonalDataInvolvement::YES,
+            'estimated_affected' => 1500,
+            'description' => 'Unusual spike in administrative token creation.',
+            'status' => IncidentStatus::UNDER_ASSESSMENT,
+            'created_by' => $dpo->id,
+        ]);
+
+        $response = $this->actingAs($dpo)->get("/incidents/{$incident->id}");
+
+        $response->assertStatus(200);
+        $response->assertSee('INC-2026-001');
+        $response->assertSee('Core Database Unauthorized Access');
+        $response->assertSee('Digital Chain of Custody');
+    }
+
+    /**
+     * Skenario 2: DPO dan IT Staff dapat mengunggah berkas bukti dan otomatis membuat kronologi (UC-04).
+     */
+    public function test_dpo_can_upload_log_evidence_and_it_auto_creates_timeline_entry(): void
+    {
+        Storage::fake('local');
+
+        $dpo = User::factory()->create([
+            'role' => UserRole::DPO,
+        ]);
+
+        $incident = Incident::create([
+            'code' => 'INC-2026-002',
+            'title' => 'Server Compromise Attempt',
+            'discovered_at' => now(),
+            'affected_system' => 'Edge Nginx Gateway',
+            'involves_personal_data' => PersonalDataInvolvement::UNSURE,
+            'description' => 'Suspicious reverse proxy traffic.',
+            'status' => IncidentStatus::UNDER_ASSESSMENT,
+            'created_by' => $dpo->id,
+        ]);
+
+        $fakeFile = UploadedFile::fake()->createWithContent('access_audit.log', "2026-10-18 IP 192.168.1.1 GET /api/v1/users 200");
+
+        $response = $this->actingAs($dpo)->post("/incidents/{$incident->id}/evidence", [
+            'type' => 'LOG',
+            'evidence_file' => $fakeFile,
+        ]);
+
+        $response->assertRedirect("/incidents/{$incident->id}");
+        $this->assertDatabaseHas('evidences', [
+            'incident_id' => $incident->id,
+            'type' => EvidenceType::LOG->value,
+            'file_name' => 'access_audit.log',
+            'uploaded_by' => $dpo->id,
+        ]);
+
+        $this->assertDatabaseHas('timeline_entries', [
+            'incident_id' => $incident->id,
+            'description' => 'Uploaded evidence: access_audit.log',
+            'updated_by' => $dpo->id,
+        ]);
+    }
+
+    /**
+     * Skenario 3: Sanitasi PII otomatis (NFR-18) menyamarkan email dan nomor identitas pada konten bukti.
+     */
+    public function test_evidence_sanitizes_personal_identifiable_information(): void
+    {
+        $itStaff = User::factory()->create([
+            'role' => UserRole::IT_STAFF,
+        ]);
+
+        $incident = Incident::create([
+            'code' => 'INC-2026-003',
+            'title' => 'Support Portal Exfiltration',
+            'discovered_at' => now(),
+            'affected_system' => 'CRM Support Desk',
+            'involves_personal_data' => PersonalDataInvolvement::YES,
+            'description' => 'Data leak via unauthenticated ticket export.',
+            'status' => IncidentStatus::UNDER_ASSESSMENT,
+            'created_by' => $itStaff->id,
+        ]);
+
+        $rawNarrative = "Customer user john.doe@example.com with NIK 3201012345670001 was queried.";
+
+        $response = $this->actingAs($itStaff)->post("/incidents/{$incident->id}/evidence", [
+            'type' => 'NARRATIVE',
+            'narrative_content' => $rawNarrative,
+        ]);
+
+        $response->assertRedirect("/incidents/{$incident->id}");
+
+        $this->assertDatabaseHas('evidences', [
+            'incident_id' => $incident->id,
+            'type' => EvidenceType::NARRATIVE->value,
+        ]);
+
+        $evidence = $incident->evidences()->first();
+        $this->assertNotNull($evidence);
+        $this->assertStringNotContainsString('john.doe@example.com', $evidence->masked_content);
+        $this->assertStringContainsString('j***@example.com', $evidence->masked_content);
+    }
+
+    /**
+     * Skenario 4: Role Management dilarang mengunggah berkas bukti (RBAC 403 Forbidden).
+     */
+    public function test_management_cannot_upload_evidence(): void
+    {
+        $mgmt = User::factory()->create([
+            'role' => UserRole::MANAGEMENT,
+        ]);
+
+        $incident = Incident::create([
+            'code' => 'INC-2026-004',
+            'title' => 'Billing System Discrepancy',
+            'discovered_at' => now(),
+            'affected_system' => 'Billing Engine',
+            'involves_personal_data' => PersonalDataInvolvement::NO,
+            'description' => 'Billing webhook failure.',
+            'status' => IncidentStatus::LOGGED_NO_PERSONAL_DATA,
+            'created_by' => $mgmt->id,
+        ]);
+
+        $response = $this->actingAs($mgmt)->post("/incidents/{$incident->id}/evidence", [
+            'type' => 'NARRATIVE',
+            'narrative_content' => 'Management attempt to upload evidence.',
+        ]);
+
+        $response->assertStatus(403);
+    }
+}

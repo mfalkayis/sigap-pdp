@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,9 +24,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [IncidentController::class, 'index'])->name('dashboard');
     Route::get('/incidents', [IncidentController::class, 'index'])->name('incidents.index');
 
-    // Pelaporan Insiden Baru (UC-03) - Khusus DPO & IT Staff
+    // Pelaporan Insiden & Unggah Bukti (UC-03 & UC-04) - Khusus DPO & IT Staff
     Route::middleware('role:DPO,IT_STAFF')->group(function () {
         Route::get('/incidents/create', [IncidentController::class, 'create'])->name('incidents.create');
         Route::post('/incidents', [IncidentController::class, 'store'])->name('incidents.store');
+        Route::post('/incidents/{id}/evidence', [EvidenceController::class, 'store'])->whereNumber('id')->name('incidents.evidence.store');
     });
+
+    // Detail Insiden, Bukti, dan Linimasa (UC-04 & UC-05) - Semua Pengguna Terautentikasi
+    Route::get('/incidents/{id}', [IncidentController::class, 'show'])->whereNumber('id')->name('incidents.show');
 });
+

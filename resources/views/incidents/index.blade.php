@@ -229,6 +229,27 @@
             padding: 2px 6px;
             border-radius: 4px;
             border: 1px solid #E2E8F0;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.15s ease;
+        }
+        .code-pill:hover {
+            background: #E2E8F0;
+            color: #0F172A;
+            border-color: #CBD5E1;
+        }
+        .action-link {
+            font-size: 12px;
+            font-weight: 600;
+            color: #2563EB;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .action-link:hover {
+            color: #1D4ED8;
+            text-decoration: underline;
         }
         .incident-title {
             font-weight: 600;
@@ -380,22 +401,27 @@
                             <th>Compliance Status</th>
                             <th>Notification Deadline</th>
                             <th>Reported By</th>
+                            <th style="text-align: right;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($incidents as $incident)
                             <tr>
                                 <td>
-                                    <span class="code-pill">{{ $incident->code }}</span>
+                                    <a href="{{ route('incidents.show', $incident->id) }}" class="code-pill">
+                                        {{ $incident->code }}
+                                    </a>
                                 </td>
                                 <td>
-                                    <div class="incident-title">{{ $incident->title }}</div>
-                                    <div class="incident-system">{{ $incident->affected_system }}</div>
+                                    <a href="{{ route('incidents.show', $incident->id) }}" style="text-decoration: none; display: block;">
+                                        <div class="incident-title">{{ $incident->title }}</div>
+                                        <div class="incident-system">{{ $incident->affected_system }}</div>
+                                    </a>
                                 </td>
                                 <td>
                                     @if ($incident->involves_personal_data->value === 'YES')
                                         <span class="text-red" style="font-weight: 600;">
-                                            Yes ({{ number_format($incident->confirmed_affected ?? $incident->estimated_affected ?? 0) }} individuals)
+                                             Yes ({{ number_format($incident->confirmed_affected ?? $incident->estimated_affected ?? 0) }} individuals)
                                         </span>
                                     @elseif ($incident->involves_personal_data->value === 'NO')
                                         <span class="text-gray">No Personal Data</span>
@@ -441,6 +467,11 @@
                                 </td>
                                 <td>
                                     <span style="color: #475569; font-weight: 500;">{{ $incident->creator->name ?? 'System' }}</span>
+                                </td>
+                                <td style="text-align: right;">
+                                    <a href="{{ route('incidents.show', $incident->id) }}" class="action-link">
+                                        Details &rarr;
+                                    </a>
                                 </td>
                             </tr>
                         @endforeach

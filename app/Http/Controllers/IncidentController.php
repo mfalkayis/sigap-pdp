@@ -78,4 +78,21 @@ class IncidentController extends Controller
 
         return redirect()->route('incidents.index')->with('success', "Insiden baru {$incident->code} berhasil dilaporkan!");
     }
+
+    /**
+     * Menampilkan detail lengkap insiden, linimasa kronologi, dan berkas bukti (UC-04, UC-05).
+     */
+    public function show(int $id): View
+    {
+        $incident = Incident::with([
+            'creator',
+            'confirmer',
+            'evidences.uploader',
+            'timelineEntries.updater',
+            'timelineEntries.evidence',
+        ])->findOrFail($id);
+
+        return view('incidents.show', compact('incident'));
+    }
 }
+
