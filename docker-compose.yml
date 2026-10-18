@@ -58,7 +58,7 @@ services:
   # Node.js (Vite asset bundler)
   # ─────────────────────────────────────────
   node:
-    image: node:20-alpine
+    image: node:22-alpine
     container_name: sigap_node
     working_dir: /var/www
     volumes:
