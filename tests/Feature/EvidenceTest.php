@@ -41,9 +41,13 @@ class EvidenceTest extends TestCase
         $response = $this->actingAs($dpo)->get("/incidents/{$incident->id}");
 
         $response->assertStatus(200);
-        $response->assertSee('INC-2026-001');
-        $response->assertSee('Core Database Unauthorized Access');
-        $response->assertSee('Attached Evidence');
+        $response->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Incidents/Show')
+            ->where('incident.code', 'INC-2026-001')
+            ->where('incident.title', 'Core Database Unauthorized Access')
+            ->has('incident')
+            ->has('dataCategories')
+        );
     }
 
     /**

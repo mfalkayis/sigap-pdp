@@ -10,6 +10,8 @@
 
 # Composer
 composer.phar
+.composer/
+.gitconfig
 
 # IDE / Editor
 .idea/

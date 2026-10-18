@@ -348,4 +348,44 @@ Sesuai amanat **UU PDP No. 27 Tahun 2022 Pasal 46** dan panduan kepatuhan PDPA:
     6. Override keputusan oleh DPO disertai alasan resmi.
     7. Proteksi hak akses non-DPO (RBAC 403 Forbidden).
 
+---
+
+# Dokumentasi Teknis: Migrasi Arsitektur Frontend ke Inertia.js + Vue 3
+**Aplikasi:** SiGAP-PDP  
+**Dokumen Acuan:** SRS Bab 2 Poin 3 (Bahasa Pemrograman dan Framework) & Poin 4 (Komunikasi Data)  
+**Branch:** `feature/inertia-vue-migration`  
+
+## 1. Latar Belakang & Keselarasan SRS
+Sesuai dengan spesifikasi resmi pada **SRS Bab 2**:
+- **Front-End**: Dikembangkan menggunakan **Vue.js 3** (Composition API `<script setup>`).
+- **Komunikasi Data**: Dikelola menggunakan protokol **Inertia.js**, menghubungkan front-end Vue.js dan back-end Laravel tanpa memerlukan REST API terpisah, sehingga aplikasi berjalan sebagai Single Page Application (SPA) yang cepat, reaktif, dan tetap mempertahankan keamanan session Laravel.
+
+## 2. Rincian dan Fungsi File yang Dibuat / Diubah
+1. **`composer.json` & `package.json`**:
+   - Memasang `inertiajs/inertia-laravel` (v3.5.1) pada backend PHP di container `app`.
+   - Memasang `@inertiajs/vue3`, `vue` (v3.5), dan `@vitejs/plugin-vue` pada container `node`.
+2. **`app/Http/Middleware/HandleInertiaRequests.php` & `bootstrap/app.php`**:
+   - Mendaftarkan middleware Inertia ke grup `web`.
+   - Berbagi data global session: user login berserta peran (`auth.user`) dan notifikasi flash (`flash.success`, `flash.error`).
+3. **`resources/views/app.blade.php`**:
+   - Shell HTML dasar yang memuat direktif `@inertiaHead`, `@inertia`, dan pemanggilan bundler Vite.
+4. **`vite.config.js` & `resources/js/app.js`**:
+   - Mengintegrasikan plugin Vue 3 dan path alias `@` ke direktori `resources/js`.
+   - Menginisialisasi `createInertiaApp` dengan Vue 3 dan progress bar.
+5. **`resources/js/Layouts/AppLayout.vue`**:
+   - Base layout SPA terpadu: navbar atas dengan logo, status akun DPO/IT/Management, tombol logout, flash notification banner, dan slot konten utama.
+6. **`resources/js/Pages/Auth/Login.vue`**:
+   - Halaman login SPA dengan form reactivity `useForm`, proteksi lockout, dan demo account selector.
+7. **`resources/js/Pages/Incidents/Index.vue`**:
+   - Dasbor kepatuhan utama dengan 5 kartu metrik kepatuhan, tabel data insiden interaktif, badge status dot, dan navigasi paginasi.
+8. **`resources/js/Pages/Incidents/Create.vue`**:
+   - Formulir pelaporan insiden baru dengan validasi reaktif dan nomor tiket otomatis.
+9. **`resources/js/Pages/Incidents/Show.vue`**:
+   - Komponen detail insiden interaktif memuat linimasa kronologi, unggah berkas bukti tersanitasi PII otomatis, konfirmasi jumlah terdampak, checklist kategori data, kalkulasi skor bahaya, dan aksi persetujuan/override DPO.
+10. **`app/Http/Controllers/AuthController.php` & `app/Http/Controllers/IncidentController.php`**:
+    - Mengubah pengembalian tampilan menjadi `Inertia::render()`.
+11. **Feature Test Suites (`AuthTest`, `IncidentTest`, `EvidenceTest`, `AssessmentTest`)**:
+    - Mengadaptasi asersi pengujian menggunakan `$response->assertInertia(...)`. Seluruh 26 skenario pengujian lulus 100% (129 assertions).
+
+
 

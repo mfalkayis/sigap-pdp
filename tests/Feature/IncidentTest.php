@@ -26,7 +26,11 @@ class IncidentTest extends TestCase
         $response = $this->actingAs($user)->get('/incidents');
 
         $response->assertStatus(200);
-        $response->assertSee('Incident Compliance Overview');
+        $response->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Incidents/Index')
+            ->has('stats')
+            ->has('incidents')
+        );
     }
 
     /**
@@ -41,7 +45,10 @@ class IncidentTest extends TestCase
         $response = $this->actingAs($dpo)->get('/incidents/create');
 
         $response->assertStatus(200);
-        $response->assertSee('Report New Incident');
+        $response->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Incidents/Create')
+            ->has('nextCode')
+        );
     }
 
     /**
@@ -56,6 +63,9 @@ class IncidentTest extends TestCase
         $response = $this->actingAs($itStaff)->get('/incidents/create');
 
         $response->assertStatus(200);
+        $response->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Incidents/Create')
+        );
     }
 
     /**

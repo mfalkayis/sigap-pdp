@@ -90,10 +90,12 @@ class AssessmentController extends Controller
         }
         $incident->update($incidentData);
 
+        $recLabel = $assessment->notifiable_status === 'NOTIFIABLE' ? 'Notifiable' : 'Not Notifiable';
+
         TimelineEntry::create([
             'incident_id' => $incident->id,
             'event_time' => now(),
-            'description' => "Compliance assessment executed. Score: {$assessment->harm_score} ({$assessment->harm_category->label()}). System Recommendation: {$assessment->notifiable_status}.",
+            'description' => "Compliance assessment executed. Score: {$assessment->harm_score} ({$assessment->harm_category->label()}). System Recommendation: {$recLabel}.",
             'source' => 'Automated Assessment Engine',
             'origin' => TimelineOrigin::MANUAL,
             'verification_status' => TimelineVerificationStatus::VERIFIED,
@@ -148,14 +150,15 @@ class AssessmentController extends Controller
         }
         $incident->save();
 
+        $statusLabel = $finalNotifiableStatus === 'NOTIFIABLE' ? 'Notifiable' : 'Not Notifiable';
         $actionNote = $isOverridden
-            ? "Decision overridden to {$finalNotifiableStatus}. Reason: {$assessment->override_reason}"
-            : "System recommendation approved as {$finalNotifiableStatus}.";
+            ? "Decision overridden to {$statusLabel}. Reason: {$assessment->override_reason}"
+            : "System recommendation approved as {$statusLabel}.";
 
         TimelineEntry::create([
             'incident_id' => $incident->id,
             'event_time' => now(),
-            'description' => "DPO finalized compliance status: {$incident->status->label()}. {$actionNote}",
+            'description' => "DPO finalized compliance status: {$statusLabel}. {$actionNote}",
             'source' => 'DPO Final Regulatory Decision',
             'origin' => TimelineOrigin::MANUAL,
             'verification_status' => TimelineVerificationStatus::VERIFIED,

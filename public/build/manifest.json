@@ -1,0 +1,100 @@
+{
+  "_AppLayout-BfmjWVdf.css": {
+    "file": "assets/AppLayout-BfmjWVdf.css",
+    "src": "_AppLayout-BfmjWVdf.css"
+  },
+  "_AppLayout-BmYzPmUN.js": {
+    "file": "assets/AppLayout-BmYzPmUN.js",
+    "name": "AppLayout",
+    "imports": [
+      "resources/js/app.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
+    ],
+    "css": [
+      "assets/AppLayout-BfmjWVdf.css"
+    ]
+  },
+  "__plugin-vue_export-helper-BDNMzG2s.js": {
+    "file": "assets/_plugin-vue_export-helper-BDNMzG2s.js",
+    "name": "_plugin-vue_export-helper"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-_AhwnkCy.css",
+    "name": "app",
+    "names": [
+      "app.css"
+    ],
+    "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/js/Pages/Auth/Login.vue": {
+    "file": "assets/Login-CgIbf4_Q.js",
+    "name": "Login",
+    "src": "resources/js/Pages/Auth/Login.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
+    ],
+    "css": [
+      "assets/Login-DRyjOkcH.css"
+    ]
+  },
+  "resources/js/Pages/Incidents/Create.vue": {
+    "file": "assets/Create-D6_HZB1k.js",
+    "name": "Create",
+    "src": "resources/js/Pages/Incidents/Create.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js",
+      "_AppLayout-BmYzPmUN.js"
+    ],
+    "css": [
+      "assets/Create-CETUh2Ps.css"
+    ]
+  },
+  "resources/js/Pages/Incidents/Index.vue": {
+    "file": "assets/Index-DvFFl9uj.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Incidents/Index.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js",
+      "_AppLayout-BmYzPmUN.js"
+    ],
+    "css": [
+      "assets/Index-uue9yatz.css"
+    ]
+  },
+  "resources/js/Pages/Incidents/Show.vue": {
+    "file": "assets/Show-DQv5ktRQ.js",
+    "name": "Show",
+    "src": "resources/js/Pages/Incidents/Show.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js",
+      "_AppLayout-BmYzPmUN.js"
+    ],
+    "css": [
+      "assets/Show-D1ydeazn.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-Drs17ay-.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/Pages/Auth/Login.vue",
+      "resources/js/Pages/Incidents/Create.vue",
+      "resources/js/Pages/Incidents/Index.vue",
+      "resources/js/Pages/Incidents/Show.vue"
+    ],
+    "css": [
+      "assets/app-_AhwnkCy.css"
+    ]
+  }
+}

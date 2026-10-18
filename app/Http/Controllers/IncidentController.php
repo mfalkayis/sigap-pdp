@@ -7,17 +7,16 @@ use App\Enums\PersonalDataInvolvement;
 use App\Models\Incident;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class IncidentController extends Controller
 {
     /**
      * Menampilkan dashboard utama dan daftar seluruh insiden (UC-13).
      */
-    public function index(Request $request): View
+    public function index(Request $request): InertiaResponse
     {
-        $user = $request->user();
-
         // Statistik Kepatuhan PDP (Stat Cards)
         $stats = [
             'total' => Incident::whereNull('archived_at')->count(),
@@ -33,16 +32,16 @@ class IncidentController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        return view('incidents.index', compact('stats', 'incidents', 'user'));
+        return Inertia::render('Incidents/Index', compact('stats', 'incidents'));
     }
 
     /**
      * Menampilkan formulir pelaporan insiden baru (UC-03).
      */
-    public function create(): View
+    public function create(): InertiaResponse
     {
         $nextCode = Incident::generateNextCode();
-        return view('incidents.create', compact('nextCode'));
+        return Inertia::render('Incidents/Create', compact('nextCode'));
     }
 
     /**
@@ -82,7 +81,7 @@ class IncidentController extends Controller
     /**
      * Menampilkan detail lengkap insiden, linimasa kronologi, berkas bukti, dan riwayat asesmen (UC-04, UC-05, UC-06).
      */
-    public function show(int $id): View
+    public function show(int $id): InertiaResponse
     {
         $incident = Incident::with([
             'creator',
@@ -96,7 +95,7 @@ class IncidentController extends Controller
 
         $dataCategories = \App\Services\AssessmentService::DATA_CATEGORIES;
 
-        return view('incidents.show', compact('incident', 'dataCategories'));
+        return Inertia::render('Incidents/Show', compact('incident', 'dataCategories'));
     }
 }
 
