@@ -14,7 +14,7 @@ const user = computed(() => page.props.auth?.user);
 const flash = computed(() => page.props.flash || {});
 
 const logout = () => {
-    router.post('/logout');
+    router.post(route('logout'));
 };
 
 const roleBadgeClass = computed(() => {
@@ -38,7 +38,7 @@ const roleBadgeClass = computed(() => {
         <!-- Top Navbar -->
         <header class="navbar">
             <div class="nav-brand">
-                <Link href="/incidents" class="brand-link">
+                <Link :href="route('incidents.index')" class="brand-link">
                     <div class="brand-logo-mark">SP</div>
                     <div>
                         <div class="brand-title">SiGAP-PDP</div>

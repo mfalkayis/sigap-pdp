@@ -34,7 +34,7 @@ const confirmForm = useForm({
 });
 
 const submitConfirmAffected = () => {
-    confirmForm.post(`/incidents/${props.incident.id}/confirm-affected`, {
+    confirmForm.post(route('incidents.confirm-affected', props.incident.id), {
         preserveScroll: true,
         onSuccess: () => {
             showConfirmForm.value = false;
@@ -57,7 +57,7 @@ const assessmentForm = useForm({
 
 const submitAssessment = () => {
     assessmentForm.data_categories = selectedCategories.value;
-    assessmentForm.post(`/incidents/${props.incident.id}/assessments`, {
+    assessmentForm.post(route('incidents.assessments.store', props.incident.id), {
         preserveScroll: true,
     });
 };
@@ -68,7 +68,7 @@ const approveForm = useForm({
 });
 
 const submitApprove = (assessmentId) => {
-    approveForm.post(`/incidents/${props.incident.id}/assessments/${assessmentId}/decide`, {
+    approveForm.post(route('incidents.assessments.decide', { id: props.incident.id, assessmentId }), {
         preserveScroll: true,
     });
 };
@@ -82,7 +82,7 @@ const overrideForm = useForm({
 });
 
 const submitOverride = (assessmentId) => {
-    overrideForm.post(`/incidents/${props.incident.id}/assessments/${assessmentId}/decide`, {
+    overrideForm.post(route('incidents.assessments.decide', { id: props.incident.id, assessmentId }), {
         preserveScroll: true,
         onSuccess: () => {
             showOverrideBox.value = false;
@@ -107,7 +107,7 @@ const handleFileUpload = (e) => {
 };
 
 const submitEvidence = () => {
-    evidenceForm.post(`/incidents/${props.incident.id}/evidence`, {
+    evidenceForm.post(route('incidents.evidence.store', props.incident.id), {
         forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -201,7 +201,7 @@ const scoreBadgeClass = computed(() => {
 <template>
     <AppLayout :title="`${incident.code} - ${incident.title}`">
         <!-- Back Navigation -->
-        <Link href="/incidents" class="nav-back">
+        <Link :href="route('incidents.index')" class="nav-back">
             Back to Incidents Overview
         </Link>
 

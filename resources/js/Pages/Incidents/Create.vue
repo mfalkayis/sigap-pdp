@@ -25,7 +25,7 @@ const form = useForm({
 });
 
 const submit = () => {
-    form.post('/incidents');
+    form.post(route('incidents.store'));
 };
 </script>
 
@@ -136,7 +136,7 @@ const submit = () => {
                             <span v-if="form.processing">Submitting...</span>
                             <span v-else>Submit Incident</span>
                         </button>
-                        <Link href="/incidents" class="btn-cancel">Cancel</Link>
+                        <Link :href="route('incidents.index')" class="btn-cancel">Cancel</Link>
                     </div>
                 </form>
             </div>

@@ -69,7 +69,7 @@ const getPiiBadge = (involvement) => {
                 <p class="page-subtitle">Tracking personal data breach investigations and 72-hour regulatory notification deadlines</p>
             </div>
             <div v-if="canCreate">
-                <Link href="/incidents/create" class="btn-primary">
+                <Link :href="route('incidents.create')" class="btn-primary">
                     + Report Incident
                 </Link>
             </div>
@@ -145,9 +145,9 @@ const getPiiBadge = (involvement) => {
                                 </span>
                             </td>
                             <td style="text-align: right;">
-                                <Link :href="`/incidents/${incident.id}`" class="btn-action">
-                                    View Details
-                                </Link>
+                                <Link :href="route('incidents.show', incident.id)" class="btn-action">
+                                     View Details
+                                 </Link>
                             </td>
                         </tr>
 
