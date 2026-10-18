@@ -75,7 +75,7 @@ class IncidentController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
-        return redirect()->route('incidents.index')->with('success', "Insiden baru {$incident->code} berhasil dilaporkan!");
+        return redirect()->route('incidents.index')->with('success', "New breach incident {$incident->code} has been successfully reported.");
     }
 
     /**

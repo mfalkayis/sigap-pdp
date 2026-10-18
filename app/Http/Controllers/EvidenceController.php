@@ -10,6 +10,7 @@ use App\Models\Incident;
 use App\Models\TimelineEntry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class EvidenceController extends Controller
 {
@@ -46,29 +47,31 @@ class EvidenceController extends Controller
         // Masking data pribadi sebelum disimpan ke masked_content (NFR-18)
         $maskedContent = $this->maskPersonalData($content);
 
-        $evidence = Evidence::create([
-            'incident_id' => $incident->id,
-            'type' => $validated['type'],
-            'file_name' => $fileName,
-            'file_path' => $filePath,
-            'content' => $content,
-            'masked_content' => $maskedContent,
-            'size_bytes' => $sizeBytes,
-            'uploaded_by' => $request->user()->id,
-            'uploaded_at' => now(),
-        ]);
+        DB::transaction(function () use ($incident, $validated, $fileName, $filePath, $content, $maskedContent, $sizeBytes, $request) {
+            $evidence = Evidence::create([
+                'incident_id' => $incident->id,
+                'type' => $validated['type'],
+                'file_name' => $fileName,
+                'file_path' => $filePath,
+                'content' => $content,
+                'masked_content' => $maskedContent,
+                'size_bytes' => $sizeBytes,
+                'uploaded_by' => $request->user()->id,
+                'uploaded_at' => now(),
+            ]);
 
-        // Buat entri kronologi awal yang terhubung ke bukti ini
-        TimelineEntry::create([
-            'incident_id' => $incident->id,
-            'evidence_id' => $evidence->id,
-            'event_time' => now(),
-            'description' => "Uploaded evidence: {$fileName}",
-            'source' => $fileName,
-            'origin' => TimelineOrigin::MANUAL,
-            'verification_status' => TimelineVerificationStatus::VERIFIED,
-            'updated_by' => $request->user()->id,
-        ]);
+            // Buat entri kronologi awal yang terhubung ke bukti ini
+            TimelineEntry::create([
+                'incident_id' => $incident->id,
+                'evidence_id' => $evidence->id,
+                'event_time' => now(),
+                'description' => "Uploaded evidence: {$fileName}",
+                'source' => $fileName,
+                'origin' => TimelineOrigin::MANUAL,
+                'verification_status' => TimelineVerificationStatus::VERIFIED,
+                'updated_by' => $request->user()->id,
+            ]);
+        });
 
         return redirect()->route('incidents.show', $incident->id)
             ->with('success', 'Evidence has been successfully recorded and added to the incident timeline.');

@@ -13,6 +13,7 @@ use App\Models\TimelineEntry;
 use App\Services\AssessmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AssessmentController extends Controller
 {
@@ -132,38 +133,40 @@ class AssessmentController extends Controller
             ? (bool) ($request->input('final_significant_harm') ?? false)
             : (bool) $assessment->recommended_significant_harm;
 
-        $assessment->update([
-            'decision' => $validated['decision'],
-            'override_reason' => $isOverridden ? $validated['override_reason'] : null,
-            'final_significant_harm' => $finalSignificantHarm,
-            'decided_by' => $request->user()->id,
-            'decided_at' => now(),
-        ]);
+        DB::transaction(function () use ($assessment, $incident, $validated, $isOverridden, $finalNotifiableStatus, $finalSignificantHarm, $request) {
+            $assessment->update([
+                'decision' => $validated['decision'],
+                'override_reason' => $isOverridden ? $validated['override_reason'] : null,
+                'final_significant_harm' => $finalSignificantHarm,
+                'decided_by' => $request->user()->id,
+                'decided_at' => now(),
+            ]);
 
-        // Transisi status insiden dan aktivasi tenggat waktu 72 jam (UU PDP & SRS 2.7.3)
-        if ($finalNotifiableStatus === 'NOTIFIABLE') {
-            $incident->status = IncidentStatus::NOTIFIABLE;
-            $incident->deadline_at = now()->addHours(72); // Pemicu resmi tenggat 72 jam!
-        } else {
-            $incident->status = IncidentStatus::NOT_NOTIFIABLE;
-            $incident->deadline_at = null;
-        }
-        $incident->save();
+            // Transisi status insiden dan aktivasi tenggat waktu 72 jam (UU PDP & SRS 2.7.3)
+            if ($finalNotifiableStatus === 'NOTIFIABLE') {
+                $incident->status = IncidentStatus::NOTIFIABLE;
+                $incident->deadline_at = now()->addHours(72); // Pemicu resmi tenggat 72 jam!
+            } else {
+                $incident->status = IncidentStatus::NOT_NOTIFIABLE;
+                $incident->deadline_at = null;
+            }
+            $incident->save();
 
-        $statusLabel = $finalNotifiableStatus === 'NOTIFIABLE' ? 'Notifiable' : 'Not Notifiable';
-        $actionNote = $isOverridden
-            ? "Decision overridden to {$statusLabel}. Reason: {$assessment->override_reason}"
-            : "System recommendation approved as {$statusLabel}.";
+            $statusLabel = $finalNotifiableStatus === 'NOTIFIABLE' ? 'Notifiable' : 'Not Notifiable';
+            $actionNote = $isOverridden
+                ? "Decision overridden to {$statusLabel}. Reason: {$assessment->override_reason}"
+                : "System recommendation approved as {$statusLabel}.";
 
-        TimelineEntry::create([
-            'incident_id' => $incident->id,
-            'event_time' => now(),
-            'description' => "DPO finalized compliance status: {$statusLabel}. {$actionNote}",
-            'source' => 'DPO Final Regulatory Decision',
-            'origin' => TimelineOrigin::MANUAL,
-            'verification_status' => TimelineVerificationStatus::VERIFIED,
-            'updated_by' => $request->user()->id,
-        ]);
+            TimelineEntry::create([
+                'incident_id' => $incident->id,
+                'event_time' => now(),
+                'description' => "DPO finalized compliance status: {$statusLabel}. {$actionNote}",
+                'source' => 'DPO Final Regulatory Decision',
+                'origin' => TimelineOrigin::MANUAL,
+                'verification_status' => TimelineVerificationStatus::VERIFIED,
+                'updated_by' => $request->user()->id,
+            ]);
+        });
 
         $statusMsg = $finalNotifiableStatus === 'NOTIFIABLE'
             ? 'Mandatory 72-hour notification deadline has been activated.'
