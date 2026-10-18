@@ -161,4 +161,47 @@ class EvidenceTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    /**
+     * Skenario 5: Berkas log berukuran besar (> 1MB) dibatasi buffer pratinjaunya demi proteksi memori (NFR-Memory Safety).
+     */
+    public function test_large_log_file_preview_is_safely_truncated_at_one_megabyte(): void
+    {
+        Storage::fake('local');
+
+        $dpo = User::factory()->create([
+            'role' => UserRole::DPO,
+        ]);
+
+        $incident = Incident::create([
+            'code' => 'INC-2026-005',
+            'title' => 'Massive Traffic Spike Anomaly',
+            'discovered_at' => now(),
+            'affected_system' => 'Load Balancer Cluster',
+            'involves_personal_data' => PersonalDataInvolvement::YES,
+            'description' => '1.5MB syslog dump with potential IP and user traces.',
+            'status' => IncidentStatus::UNDER_ASSESSMENT,
+            'created_by' => $dpo->id,
+        ]);
+
+        // Generate ~1.2 MB log file
+        $largeContent = str_repeat("2026-10-18 21:00:00 [ALERT] Anomaly probe from user u123@example.com on port 443\n", 15000);
+        $this->assertGreaterThan(1024 * 1024, strlen($largeContent));
+
+        $fakeFile = UploadedFile::fake()->createWithContent('massive_access.log', $largeContent);
+
+        $response = $this->actingAs($dpo)->post("/incidents/{$incident->id}/evidence", [
+            'type' => 'LOG',
+            'evidence_file' => $fakeFile,
+        ]);
+
+        $response->assertRedirect("/incidents/{$incident->id}");
+
+        $evidence = $incident->evidences()->first();
+        $this->assertNotNull($evidence);
+        $this->assertGreaterThan(1024 * 1024, $evidence->size_bytes);
+        $this->assertStringContainsString('[Content truncated: log preview capped at 1MB for server memory safety', $evidence->content);
+        $this->assertStringContainsString('u***@example.com', $evidence->masked_content);
+        Storage::disk('local')->assertExists($evidence->file_path);
+    }
 }

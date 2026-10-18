@@ -19,7 +19,7 @@ class EnsureUserHasRole
         $user = $request->user();
 
         if (! $user || ! in_array($user->role->value, $roles, true)) {
-            abort(403, 'Akses tidak diizinkan. Peran Anda tidak memiliki hak akses untuk halaman ini.');
+            abort(403, 'Unauthorized access. Your user role does not have permission to access this resource.');
         }
 
         return $next($request);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\IncidentStatus;
 use App\Enums\PersonalDataInvolvement;
+use App\Http\Requests\StoreIncidentRequest;
 use App\Models\Incident;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,16 +48,9 @@ class IncidentController extends Controller
     /**
      * Menyimpan data insiden baru ke database (UC-03).
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreIncidentRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'discovered_at' => ['required', 'date'],
-            'affected_system' => ['required', 'string', 'max:200'],
-            'description' => ['required', 'string'],
-            'involves_personal_data' => ['required', 'string', 'in:YES,NO,UNSURE'],
-            'estimated_affected' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $validated = $request->validated();
 
         $status = match ($validated['involves_personal_data']) {
             'NO' => IncidentStatus::LOGGED_NO_PERSONAL_DATA,

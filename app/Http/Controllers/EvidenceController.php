@@ -5,27 +5,29 @@ namespace App\Http\Controllers;
 use App\Enums\EvidenceType;
 use App\Enums\TimelineOrigin;
 use App\Enums\TimelineVerificationStatus;
+use App\Http\Requests\StoreEvidenceRequest;
 use App\Models\Evidence;
 use App\Models\Incident;
 use App\Models\TimelineEntry;
+use App\Services\DataMaskingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class EvidenceController extends Controller
 {
+    public function __construct(
+        protected DataMaskingService $dataMaskingService
+    ) {}
+
     /**
      * Menyimpan berkas bukti atau catatan narasi ke dalam insiden (UC-04).
      */
-    public function store(Request $request, int $incidentId): RedirectResponse
+    public function store(StoreEvidenceRequest $request, int $incidentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
 
-        $validated = $request->validate([
-            'type' => ['required', 'string', 'in:LOG,NARRATIVE'],
-            'evidence_file' => ['nullable', 'file', 'max:10240', 'required_if:type,LOG'], // Maks 10MB
-            'narrative_content' => ['nullable', 'string', 'required_if:type,NARRATIVE'],
-        ]);
+        $validated = $request->validated();
 
         $fileName = null;
         $filePath = null;
@@ -55,8 +57,8 @@ class EvidenceController extends Controller
             $sizeBytes = strlen($content ?? '');
         }
 
-        // Masking data pribadi sebelum disimpan ke masked_content (NFR-18)
-        $maskedContent = $this->maskPersonalData($content);
+        // Masking data pribadi melalui domain service (NFR-18)
+        $maskedContent = $this->dataMaskingService->mask($content);
 
         DB::transaction(function () use ($incident, $validated, $fileName, $filePath, $content, $maskedContent, $sizeBytes, $request) {
             $evidence = Evidence::create([
@@ -86,25 +88,5 @@ class EvidenceController extends Controller
 
         return redirect()->route('incidents.show', $incident->id)
             ->with('success', 'Evidence has been successfully recorded and added to the incident timeline.');
-    }
-
-    /**
-     * Masking data sensitif (email, nomor identitas) untuk kepatuhan privasi AI (NFR-18).
-     */
-    protected function maskPersonalData(?string $text): ?string
-    {
-        if (! $text) {
-            return null;
-        }
-
-        // Mask email: user@example.com -> u***@example.com
-        $text = preg_replace_callback('/([a-zA-Z0-9_\-\.]+)@([a-zA-Z0-9_\-\.]+)/', function ($matches) {
-            return substr($matches[1], 0, 1) . '***@' . $matches[2];
-        }, $text);
-
-        // Mask deretan angka panjang (nomor telepon, NIK, identitas): 12345678 -> 1234****
-        $text = preg_replace('/\b(\d{4})\d{4,12}(\d{2})\b/', '$1******$2', $text);
-
-        return $text;
     }
 }

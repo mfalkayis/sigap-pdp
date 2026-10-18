@@ -7,6 +7,8 @@ use App\Enums\IncidentStatus;
 use App\Enums\PersonalDataInvolvement;
 use App\Enums\TimelineOrigin;
 use App\Enums\TimelineVerificationStatus;
+use App\Http\Requests\ConfirmAffectedRequest;
+use App\Http\Requests\DecideAssessmentRequest;
 use App\Models\Assessment;
 use App\Models\Incident;
 use App\Models\TimelineEntry;
@@ -24,14 +26,11 @@ class AssessmentController extends Controller
     /**
      * Menetapkan jumlah resmi individu terdampak dan penanda data pribadi oleh DPO (UC-17 & Aturan 2.7.1).
      */
-    public function confirmAffected(Request $request, int $incidentId): RedirectResponse
+    public function confirmAffected(ConfirmAffectedRequest $request, int $incidentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
 
-        $validated = $request->validate([
-            'confirmed_affected' => ['required', 'integer', 'min:0'],
-            'involves_personal_data' => ['nullable', 'string', 'in:YES,NO,UNSURE'],
-        ]);
+        $validated = $request->validated();
 
         $involvement = $validated['involves_personal_data'] ?? (
             $validated['confirmed_affected'] > 0
@@ -111,17 +110,12 @@ class AssessmentController extends Controller
      * Persetujuan resmi atau override atas rekomendasi asesmen oleh DPO (UC-07).
      * Memicu aktivasi tenggat waktu 72 jam jika berstatus NOTIFIABLE.
      */
-    public function decide(Request $request, int $incidentId, int $assessmentId): RedirectResponse
+    public function decide(DecideAssessmentRequest $request, int $incidentId, int $assessmentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
         $assessment = Assessment::where('incident_id', $incident->id)->findOrFail($assessmentId);
 
-        $validated = $request->validate([
-            'decision' => ['required', 'string', 'in:APPROVED,OVERRIDDEN'],
-            'override_reason' => ['nullable', 'string', 'required_if:decision,OVERRIDDEN'],
-            'final_notifiable_status' => ['nullable', 'string', 'in:NOTIFIABLE,NOT_NOTIFIABLE', 'required_if:decision,OVERRIDDEN'],
-            'final_significant_harm' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         $isOverridden = $validated['decision'] === 'OVERRIDDEN';
 

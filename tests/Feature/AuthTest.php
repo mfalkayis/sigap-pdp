@@ -134,4 +134,25 @@ class AuthTest extends TestCase
 
         $response->assertRedirect('/login');
     }
+
+    /**
+     * Skenario 8: Rate limiting IP mengunci akses setelah 5x gagal login berturut-turut.
+     */
+    public function test_ip_rate_limiting_locks_out_after_five_failed_attempts(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', [
+                'email' => 'random_attacker@example.com',
+                'password' => 'wrongpassword',
+            ]);
+        }
+
+        $response = $this->post('/login', [
+            'email' => 'random_attacker@example.com',
+            'password' => 'wrongpassword',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertStringContainsString('Too many login attempts', session('errors')->first('email'));
+    }
 }
