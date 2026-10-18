@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\IncidentStatus;
+use App\Enums\PersonalDataInvolvement;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Incident extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'code',
+        'title',
+        'discovered_at',
+        'affected_system',
+        'description',
+        'involves_personal_data',
+        'estimated_affected',
+        'confirmed_affected',
+        'confirmed_by',
+        'confirmed_at',
+        'status',
+        'deadline_at',
+        'completed_at',
+        'created_by',
+        'archived_at',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     */
+    protected function casts(): array
+    {
+        return [
+            'discovered_at' => 'datetime',
+            'confirmed_at' => 'datetime',
+            'deadline_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'archived_at' => 'datetime',
+            'involves_personal_data' => PersonalDataInvolvement::class,
+            'status' => IncidentStatus::class,
+            'estimated_affected' => 'integer',
+            'confirmed_affected' => 'integer',
+        ];
+    }
+
+    /**
+     * Relasi ke pembuat insiden (User).
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Relasi ke DPO yang mengonfirmasi data terdampak (User).
+     */
+    public function confirmer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmed_by');
+    }
+
+    /**
+     * Otomatis menghasilkan kode insiden berikutnya (contoh: INC-2026-001).
+     */
+    public static function generateNextCode(): string
+    {
+        $year = date('Y');
+        $prefix = "INC-{$year}-";
+
+        $lastIncident = self::where('code', 'like', "{$prefix}%")
+            ->orderBy('code', 'desc')
+            ->first();
+
+        if (! $lastIncident) {
+            return "{$prefix}001";
+        }
+
+        $lastNumber = (int) substr($lastIncident->code, strlen($prefix));
+        $nextNumber = str_pad($lastNumber + 1, 3, '0', STR_PAD_LEFT);
+
+        return "{$prefix}{$nextNumber}";
+    }
+
+    /**
+     * Menghitung sisa jam menuju tenggat notifikasi (deadline_at).
+     */
+    public function remainingHours(): ?int
+    {
+        if (! $this->deadline_at) {
+            return null;
+        }
+
+        return (int) now()->diffInHours($this->deadline_at, false);
+    }
+
+    /**
+     * Apakah tenggat waktu sudah kadaluarsa?
+     */
+    public function isDeadlineOverdue(): bool
+    {
+        return $this->deadline_at && $this->deadline_at->isPast();
+    }
+
+    /**
+     * Apakah tenggat waktu mendekati batas kritis (< 24 jam tersisa)?
+     */
+    public function isDeadlineApproaching(): bool
+    {
+        if (! $this->deadline_at || $this->isDeadlineOverdue()) {
+            return false;
+        }
+
+        return $this->deadline_at->diffInHours(now()) <= 24;
+    }
+}

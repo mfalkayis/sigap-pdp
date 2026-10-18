@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\IncidentStatus;
+use App\Enums\PersonalDataInvolvement;
+use App\Models\Incident;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class IncidentController extends Controller
+{
+    /**
+     * Menampilkan dashboard utama dan daftar seluruh insiden (UC-13).
+     */
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+
+        // Statistik Kepatuhan PDP (Stat Cards)
+        $stats = [
+            'total' => Incident::whereNull('archived_at')->count(),
+            'notifiable' => Incident::where('status', IncidentStatus::NOTIFIABLE)->whereNull('archived_at')->count(),
+            'under_assessment' => Incident::where('status', IncidentStatus::UNDER_ASSESSMENT)->whereNull('archived_at')->count(),
+            'awaiting_decision' => Incident::where('status', IncidentStatus::AWAITING_MANUAL_DECISION)->whereNull('archived_at')->count(),
+            'completed' => Incident::where('status', IncidentStatus::COMPLETED)->whereNull('archived_at')->count(),
+        ];
+
+        // Daftar Insiden Terkini
+        $incidents = Incident::with(['creator', 'confirmer'])
+            ->whereNull('archived_at')
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
+
+        return view('incidents.index', compact('stats', 'incidents', 'user'));
+    }
+
+    /**
+     * Menampilkan formulir pelaporan insiden baru (UC-03).
+     */
+    public function create(): View
+    {
+        $nextCode = Incident::generateNextCode();
+        return view('incidents.create', compact('nextCode'));
+    }
+
+    /**
+     * Menyimpan data insiden baru ke database (UC-03).
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'discovered_at' => ['required', 'date'],
+            'affected_system' => ['required', 'string', 'max:200'],
+            'description' => ['required', 'string'],
+            'involves_personal_data' => ['required', 'string', 'in:YES,NO,UNSURE'],
+            'estimated_affected' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $status = match ($validated['involves_personal_data']) {
+            'NO' => IncidentStatus::LOGGED_NO_PERSONAL_DATA,
+            default => IncidentStatus::UNDER_ASSESSMENT,
+        };
+
+        $incident = Incident::create([
+            'code' => Incident::generateNextCode(),
+            'title' => $validated['title'],
+            'discovered_at' => $validated['discovered_at'],
+            'affected_system' => $validated['affected_system'],
+            'description' => $validated['description'],
+            'involves_personal_data' => $validated['involves_personal_data'],
+            'estimated_affected' => $validated['estimated_affected'] ?? null,
+            'status' => $status,
+            'created_by' => $request->user()->id,
+        ]);
+
+        return redirect()->route('incidents.index')->with('success', "Insiden baru {$incident->code} berhasil dilaporkan!");
+    }
+}

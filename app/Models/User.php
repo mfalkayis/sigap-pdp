@@ -53,4 +53,14 @@ class User extends Authenticatable
     {
         return $this->locked_until !== null && $this->locked_until->isFuture();
     }
+
+    public function createdIncidents(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Incident::class, 'created_by');
+    }
+
+    public function confirmedIncidents(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Incident::class, 'confirmed_by');
+    }
 }

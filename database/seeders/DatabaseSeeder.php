@@ -2,7 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\IncidentStatus;
+use App\Enums\PersonalDataInvolvement;
 use App\Enums\UserRole;
+use App\Models\Incident;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -18,7 +21,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. Akun DPO (Data Protection Officer)
-        User::updateOrCreate(
+        $dpo = User::updateOrCreate(
             ['email' => 'dpo@sigap.test'],
             [
                 'name' => 'Farel Alkayis (DPO)',
@@ -29,7 +32,7 @@ class DatabaseSeeder extends Seeder
         );
 
         // 2. Akun IT Staff (Pencatat bukti teknis)
-        User::updateOrCreate(
+        $itStaff = User::updateOrCreate(
             ['email' => 'itstaff@sigap.test'],
             [
                 'name' => 'Budi Santoso (IT Staff)',
@@ -47,6 +50,41 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make('password123'),
                 'role' => UserRole::MANAGEMENT,
                 'is_active' => true,
+            ]
+        );
+
+        // 4. Data Dummy Insiden 1: Kasus Kritis Wajib Lapor (Notifiable - Deadline 72 Jam)
+        Incident::updateOrCreate(
+            ['code' => 'INC-2026-001'],
+            [
+                'title' => 'Dugaan Kebocoran Database Kredensial Pelanggan',
+                'discovered_at' => now()->subHours(20),
+                'affected_system' => 'Cluster Database MySQL Produksi',
+                'description' => 'Terdeteksi anomali pengunduhan data tabel pelanggan dalam jumlah besar melalui kredensial internal yang terkompromi.',
+                'involves_personal_data' => PersonalDataInvolvement::YES,
+                'estimated_affected' => 1250,
+                'confirmed_affected' => 1250,
+                'confirmed_by' => $dpo->id,
+                'confirmed_at' => now()->subHours(10),
+                'status' => IncidentStatus::NOTIFIABLE,
+                'deadline_at' => now()->addHours(52), // Sisa 52 jam dari batas 72 jam
+                'created_by' => $dpo->id,
+            ]
+        );
+
+        // 5. Data Dummy Insiden 2: Kasus Baru Masuk (Under Assessment)
+        Incident::updateOrCreate(
+            ['code' => 'INC-2026-002'],
+            [
+                'title' => 'Upaya Serangan Brute Force pada Endpoint Otentikasi API',
+                'discovered_at' => now()->subHours(3),
+                'affected_system' => 'API Gateway /auth/v1',
+                'description' => 'Terjadi lonjakan 40.000 request login gagal dari rentang IP asing dalam kurun waktu 15 menit.',
+                'involves_personal_data' => PersonalDataInvolvement::UNSURE,
+                'estimated_affected' => null,
+                'status' => IncidentStatus::UNDER_ASSESSMENT,
+                'deadline_at' => null,
+                'created_by' => $itStaff->id,
             ]
         );
     }

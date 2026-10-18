@@ -158,6 +158,60 @@ Berikut penjelasan detail mengapa file-file ini dibuat/diubah dan fungsinya di L
 
 ---
 
-## 5. Ringkasan Kesimpulan
-Perubahan di 11 file ini membentuk satu kesatuan ekosistem **Autentikasi & RBAC** yang utuh dari database, model, middleware, controller, hingga tampilan. 
-Semua rancangan ini bersumber langsung dari dokumen **SRS** dan **SDD** yang sudah kamu susun sebelumnya.
+## 5. Ringkasan Kesimpulan Fase 2
+Perubahan di modul ini membentuk satu kesatuan ekosistem **Autentikasi & RBAC** yang utuh dari database, model, middleware, controller, hingga tampilan. Semua rancangan ini bersumber langsung dari dokumen **SRS** dan **SDD** yang sudah kamu susun sebelumnya.
+
+---
+
+# Dokumentasi Teknis: Modul Inti Insiden & Dasbor Kepatuhan (Fase 3)
+**Aplikasi:** SiGAP-PDP  
+**Dokumen Acuan:** SRS Bab 1.3 (Ketentuan Bahasa Inggris), SRS Bab 2.7 (Aturan Bisnis Insiden), SDD Bab 3.5 (Tabel 3.5.2), SDD Bab 3.4 (Tabel 3.4.3), UC-03 & UC-13  
+**Branch:** `feature/incident-management`  
+
+---
+
+## 1. Latar Belakang & Spesifikasi Bahasa
+Sesuai batasan sistem pada **SRS Bagian 2.5 Nomor 5** (*"Seluruh antarmuka, label, dan skema basis data menggunakan Bahasa Inggris"*), seluruh antarmuka Login, Dasbor Insiden, formulir pelaporan, dan pesan status disajikan dalam **Bahasa Inggris formal (Enterprise Grade)** tanpa elemen visual kekanak-kanakan (anti *AI slop*).
+
+---
+
+## 2. File-File yang Dibuat / Disesuaikan pada Fase 3
+
+### A. Lapisan Struktur Database & Enum
+1. **`app/Enums/IncidentStatus.php`**:
+   Mendefinisikan siklus hidup insiden:
+   - `UNDER_ASSESSMENT`: Insiden baru dicatat, pengumpulan bukti dan analisis awal sedang berjalan.
+   - `AWAITING_MANUAL_DECISION`: Rekomendasi risiko AI siap dikonfirmasi oleh DPO.
+   - `NOTIFIABLE`: Wajib lapor ke regulator dalam tenggat waktu 72 jam (karena $\ge 500$ individu atau dampak bahaya signifikan).
+   - `NOT_NOTIFIABLE`: Tidak wajib lapor ke regulator; ditangani internal.
+   - `COMPLETED`: Insiden resmi ditutup setelah laporan difinalisasi.
+   - `LOGGED_NO_PERSONAL_DATA`: Insiden keamanan siber biasa tanpa keterlibatan data pribadi.
+2. **`app/Enums/PersonalDataInvolvement.php`**:
+   Mendefinisikan keterlibatan data pribadi: `YES`, `NO`, `UNSURE`.
+3. **`database/migrations/2026_10_18_090320_create_incidents_table.php`**:
+   Menciptakan tabel `incidents` dengan nomor tiket unik (`code`), waktu deteksi (`discovered_at`), sistem terdampak (`affected_system`), estimasi dan konfirmasi individu terdampak, tenggat waktu 72 jam (`deadline_at`), dan relasi kunci asing ke `users`.
+
+### B. Lapisan Model Eloquent
+4. **`app/Models/Incident.php`**:
+   - Menghubungkan insiden ke pembuat (`creator`) dan DPO yang mengonfirmasi (`confirmer`).
+   - `generateNextCode()`: Otomatis menghasilkan nomor tiket urut format `INC-YYYY-001`, `INC-YYYY-002`, dst.
+   - `remainingHours()`: Menghitung sisa waktu menuju tenggat notifikasi 72 jam.
+   - `isDeadlineApproaching()`: Penanda kritis jika waktu tersisa $< 24\text{ jam}$.
+5. **`app/Models/User.php`**:
+   Menambahkan relasi balik `createdIncidents()` dan `confirmedIncidents()`.
+
+### C. Lapisan Controller & Routing
+6. **`app/Http/Controllers/IncidentController.php`**:
+   - `index()`: Mengumpulkan 4 metrik kepatuhan PDP dan daftar insiden aktif untuk Dasbor (UC-13).
+   - `create()` & `store()`: Menampilkan dan memproses formulir pelaporan insiden baru dengan nomor tiket otomatis (UC-03).
+7. **`routes/web.php`**:
+   Menghubungkan `/dashboard` dan `/incidents` ke `IncidentController`, serta memproteksi form pelaporan insiden hanya untuk peran `DPO` dan `IT_STAFF`.
+
+### D. Lapisan Antarmuka (Views)
+8. **`resources/views/incidents/index.blade.php`**:
+   Dasbor Kepatuhan bergaya *Clean Light Mode* dengan 4 kartu metrik kepatuhan PDP, tabel insiden aktif, indikator status titik warna (*status dot indicator*), dan penanda sisa jam notifikasi.
+9. **`resources/views/incidents/create.blade.php`**:
+   Formulir pencatatan insiden baru berbahasa Inggris yang bersih dan terstruktur.
+10. **`resources/views/auth/login.blade.php`**:
+    Halaman masuk sistem yang diselaraskan ke tema Clean Light Mode dan Bahasa Inggris formal.
+
