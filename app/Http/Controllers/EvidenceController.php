@@ -37,11 +37,22 @@ class EvidenceController extends Controller
             $fileName = $file->getClientOriginalName();
             $sizeBytes = $file->getSize();
             $filePath = $file->store('evidences/' . $incident->id, 'local');
-            $content = file_get_contents($file->getRealPath());
+            $extension = strtolower($file->getClientOriginalExtension());
+
+            if ($extension === 'pdf') {
+                $content = "[Binary Document: {$fileName} safely archived to storage path {$filePath}]";
+            } else {
+                // Batasi pembacaan buffer teks maksimal 1MB untuk proteksi RAM server & database
+                $maxBytes = 1024 * 1024; // 1MB
+                $content = file_get_contents($file->getRealPath(), false, null, 0, $maxBytes);
+                if ($sizeBytes > $maxBytes) {
+                    $content .= "\n\n[Content truncated: log preview capped at 1MB for server memory safety. Complete log archived on disk storage.]";
+                }
+            }
         } else {
             $fileName = 'Investigation Narrative Entry';
             $content = $validated['narrative_content'];
-            $sizeBytes = strlen($content);
+            $sizeBytes = strlen($content ?? '');
         }
 
         // Masking data pribadi sebelum disimpan ke masked_content (NFR-18)
