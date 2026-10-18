@@ -29,6 +29,9 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => \App\Enums\UserRole::IT_STAFF,
+            'is_active' => true,
+            'failed_attempts' => 0,
             'remember_token' => Str::random(10),
         ];
     }

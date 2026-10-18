@@ -31,3 +31,4 @@ docker/mysql/data/
 # Laravel logs & cache
 /storage/logs/*.log
 bootstrap/cache/*.php
+.phpunit.result.cache

@@ -17,6 +17,10 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->enum('role', ['DPO', 'IT_STAFF', 'MANAGEMENT'])->default('IT_STAFF');
+            $table->boolean('is_active')->default(true);
+            $table->unsignedTinyInteger('failed_attempts')->default(0);
+            $table->dateTime('locked_until')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
