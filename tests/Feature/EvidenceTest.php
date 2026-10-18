@@ -43,7 +43,7 @@ class EvidenceTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('INC-2026-001');
         $response->assertSee('Core Database Unauthorized Access');
-        $response->assertSee('Digital Chain of Custody');
+        $response->assertSee('Attached Evidence');
     }
 
     /**

@@ -284,3 +284,68 @@ Sesuai amanat **UU PDP No. 27 Tahun 2022** dan panduan teknis pelaporan insiden:
     3. Sanitasi otomatis data pribadi (NFR-18) pada teks bukti.
     4. Pencegahan peran Management mengunggah bukti (RBAC 403 Forbidden).
 
+---
+
+# Dokumentasi Teknis: Modul Asesmen Kepatuhan & Penilaian Bahaya Signifikan (Fase 5)
+**Aplikasi:** SiGAP-PDP  
+**Dokumen Acuan:** SDD Bab 3.4 (Tabel 3.4.6), SDD Bab 3.5 (Tabel 3.5.6), SRS UC-06, UC-07, UC-17, Aturan Bisnis 2.7.1 & 2.7.2  
+**Branch:** `feature/notifiability-assessment`  
+
+---
+
+## 1. Latar Belakang & Kebutuhan Regulasi
+Sesuai amanat **UU PDP No. 27 Tahun 2022 Pasal 46** dan panduan kepatuhan PDPA:
+1. **Konfirmasi Jumlah Terdampak (UC-17 & Aturan 2.7.1)**:
+   - Jumlah individu terdampak yang digunakan pada aturan ambang batas wajib lapor ($\ge 500$ orang) hanya boleh berasal dari nilai yang telah diverifikasi dan dikonfirmasi resmi oleh DPO (`confirmed_affected`).
+   - Asesmen kepatuhan terkunci sampai DPO menetapkan angka terkonfirmasi ini.
+2. **Kalkulasi Bahaya Signifikan (*Significant Harm Scoring* - Aturan 2.7.2)**:
+   - Skala skor $0.00 - 1.00$ dengan pembagian kategori:
+     - **High Risk ($0.70 - 1.00$)**: Melibatkan data sensitif (kredensial, finansial, NIK/nomor identitas bersama nama, rekam medis) yang berpotensi tinggi memicu kerugian finansial, pencurian identitas, atau ancaman keselamatan fisik. Otomatis direkomendasikan *Significant Harm*.
+     - **Medium Risk ($0.40 - 0.69$)**: Memerlukan tinjauan cermat DPO.
+     - **Low Risk ($0.00 - 0.39$)**: Risiko rendah terhadap hak subjek data.
+3. **Keputusan DPO & Pemicu Tenggat 72 Jam (UC-07 & SRS Definisi 38)**:
+   - DPO dapat menyetujui rekomendasi sistem (*Approved*) atau melakukan intervensi (*Overridden*) dengan mencantumkan alasan hukum tertulis.
+   - Jika status akhir diputuskan **`NOTIFIABLE`**, sistem secara otomatis menetapkan `deadline_at = now() + 72 jam` dan menyalakan penghitung waktu mundur (*72-hour countdown timer*).
+
+---
+
+## 2. Rincian dan Fungsi File yang Dibuat / Diubah pada Fase 5
+
+### A. Lapisan Struktur Database & Enum
+1. **`app/Enums/AssessmentMethod.php`**: Pilihan mesin asesmen (`RULE`, `AI`).
+2. **`app/Enums/HarmCategory.php`**: Kategori bahaya (`LOW`, `MEDIUM`, `HIGH`) beserta batas rentang skor.
+3. **`app/Enums/AssessmentDecision.php`**: Jenis tindakan DPO (`APPROVED`, `OVERRIDDEN`).
+4. **`database/migrations/2026_10_18_101500_create_assessments_table.php`**:
+   Menciptakan tabel `assessments` (Tabel 3.5.6 SDD) untuk mencatat skor bahaya, alasan tertulis (*ai_reasoning* per NFR-17), kategori data yang dipertimbangkan (*data_considered*), status notifiability, dan audit keputusan DPO.
+
+### B. Lapisan Model Eloquent & Logika Bisnis
+5. **`app/Models/Assessment.php`**: Model Eloquent asesmen kepatuhan terhubung ke `Incident` dan `decidedBy` (User).
+6. **`app/Models/Incident.php`**: Relasi `assessments()` dan `latestAssessment()`.
+7. **`app/Services/AssessmentService.php`**: Mesin kalkulasi kepatuhan rule-based & analisis kategori data sensitif per SRS 2.7.2, menghasilkan skor desimal, kategori risiko, dan pertimbangan hukum tertulis (NFR-17).
+
+### C. Lapisan Controller & Routing
+8. **`app/Http/Controllers/AssessmentController.php`**:
+   - `confirmAffected()`: DPO mengonfirmasi jumlah individu terdampak.
+   - `runAssessment()`: Menjalankan mesin asesmen risiko dan mengalihkan status ke `AWAITING_MANUAL_DECISION`.
+   - `decide()`: Menerapkan persetujuan atau override DPO, mengubah status ke `NOTIFIABLE`/`NOT_NOTIFIABLE`, dan mengaktifkan tenggat 72 jam (`deadline_at = now() + 72h`).
+9. **`routes/web.php`**: Mendaftarkan rute asesmen yang dilindungi middleware `role:DPO`.
+
+### D. Lapisan Antarmuka (Views)
+10. **`resources/views/incidents/show.blade.php`**:
+    Menambahkan Panel Asesmen Kepatuhan & Bahaya Signifikan:
+    - Step 1: Form konfirmasi jumlah terdampak oleh DPO.
+    - Step 2: Pemilihan kategori data sensitif dengan penanda tier risiko.
+    - Step 3: Kartu visual skor bahaya, status rekomendasi sistem, kotak narasi pertimbangan hukum, dan tombol aksi DPO (*Approve* / *Override*).
+
+### E. Lapisan Pengujian Otomatis (Feature Tests)
+11. **`tests/Feature/AssessmentTest.php`**:
+    Memvalidasi 7 skenario fungsional:
+    1. Konfirmasi individu terdampak oleh DPO.
+    2. Pencegahan asesmen sebelum angka terkonfirmasi diisi.
+    3. Evaluasi ambang 500+ otomatis memicu rekomendasi `NOTIFIABLE`.
+    4. Evaluasi data kredensial/finansial menghasilkan skor $\ge 0.70$ (*High Risk*).
+    5. Persetujuan DPO memicu status `NOTIFIABLE` dan aktivasi tenggat 72 jam.
+    6. Override keputusan oleh DPO disertai alasan resmi.
+    7. Proteksi hak akses non-DPO (RBAC 403 Forbidden).
+
+

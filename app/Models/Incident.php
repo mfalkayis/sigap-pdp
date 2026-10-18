@@ -82,6 +82,23 @@ class Incident extends Model
     }
 
     /**
+     * Relasi ke seluruh riwayat assessment kepatuhan (Assessment).
+     */
+    public function assessments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Assessment::class)->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Relasi ke assessment kepatuhan terbaru.
+     */
+    public function latestAssessment(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Assessment::class)->latestOfMany();
+    }
+
+
+    /**
      * Otomatis menghasilkan kode insiden berikutnya (contoh: INC-2026-001).
      */
     public static function generateNextCode(): string

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
@@ -31,7 +32,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/incidents/{id}/evidence', [EvidenceController::class, 'store'])->whereNumber('id')->name('incidents.evidence.store');
     });
 
+    // Modul Asesmen Kepatuhan & Keputusan Regulasi (UC-06, UC-07, UC-17) - Khusus DPO
+    Route::middleware('role:DPO')->group(function () {
+        Route::post('/incidents/{id}/confirm-affected', [AssessmentController::class, 'confirmAffected'])->whereNumber('id')->name('incidents.confirm-affected');
+        Route::post('/incidents/{id}/assessments', [AssessmentController::class, 'runAssessment'])->whereNumber('id')->name('incidents.assessments.store');
+        Route::post('/incidents/{id}/assessments/{assessmentId}/decide', [AssessmentController::class, 'decide'])->whereNumber(['id', 'assessmentId'])->name('incidents.assessments.decide');
+    });
+
     // Detail Insiden, Bukti, dan Linimasa (UC-04 & UC-05) - Semua Pengguna Terautentikasi
     Route::get('/incidents/{id}', [IncidentController::class, 'show'])->whereNumber('id')->name('incidents.show');
 });
+
 

@@ -568,6 +568,186 @@
             color: #94A3B8;
             font-size: 13px;
         }
+
+        /* Assessment & Scoring Styles */
+        .assessment-section {
+            border-bottom: 1px solid #F1F5F9;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        .assessment-section:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+            margin-bottom: 0;
+        }
+        .section-subhead {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #475569;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .category-label-card {
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 6px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .category-label-card:hover {
+            border-color: #CBD5E1;
+            background: #F1F5F9;
+        }
+        .category-tier-high {
+            font-size: 9px;
+            font-weight: 700;
+            color: #DC2626;
+            background: #FEE2E2;
+            border: 1px solid #FECACA;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            display: inline-block;
+            white-space: nowrap;
+            flex-shrink: 0;
+            line-height: 1.2;
+        }
+        .category-tier-medium,
+        .category-tier-med {
+            font-size: 9px;
+            font-weight: 700;
+            color: #D97706;
+            background: #FEF3C7;
+            border: 1px solid #FDE68A;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            display: inline-block;
+            white-space: nowrap;
+            flex-shrink: 0;
+            line-height: 1.2;
+        }
+        .category-tier-low {
+            font-size: 9px;
+            font-weight: 700;
+            color: #475569;
+            background: #F1F5F9;
+            border: 1px solid #E2E8F0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            display: inline-block;
+            white-space: nowrap;
+            flex-shrink: 0;
+            line-height: 1.2;
+        }
+        .score-result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 16px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .score-display {
+            text-align: center;
+            border-right: 1px solid #E2E8F0;
+            padding-right: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .score-num {
+            font-size: 32px;
+            font-weight: 800;
+            color: #0F172A;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+        .score-category-badge {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.4px;
+        }
+        .badge-high {
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+        }
+        .badge-med {
+            background: #FEF3C7;
+            color: #D97706;
+            border: 1px solid #FDE68A;
+        }
+        .badge-low {
+            background: #F1F5F9;
+            color: #475569;
+            border: 1px solid #E2E8F0;
+        }
+        .decision-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 14px;
+        }
+        .btn-approve {
+            background: #059669;
+            color: #FFFFFF;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .btn-approve:hover {
+            background: #047857;
+        }
+        .btn-override-toggle {
+            background: #FFFFFF;
+            color: #475569;
+            border: 1px solid #CBD5E1;
+            padding: 9px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-override-toggle:hover {
+            background: #F8FAFC;
+            color: #0F172A;
+        }
+        .override-box {
+            background: #FFFBEB;
+            border: 1px solid #FEF3C7;
+            border-radius: 6px;
+            padding: 16px;
+            margin-top: 14px;
+        }
     </style>
 </head>
 <body>
@@ -680,47 +860,267 @@
                 <!-- Incident Metadata -->
                 <div class="panel-card">
                     <div class="panel-header">
-                        <h3 class="panel-title">Incident Specifications & Scope</h3>
-                        <span class="panel-badge">SRS 2.7 Verification</span>
+                        <h3 class="panel-title">Incident Details</h3>
                     </div>
                     <div class="panel-body">
                         <div class="meta-grid">
                             <div class="meta-item">
-                                <span class="meta-label">Personal Data Involvement</span>
+                                <span class="meta-label">Personal Data</span>
                                 <span class="meta-value">
                                     @if ($incident->involves_personal_data->value === 'YES')
-                                        <span style="color: #DC2626;">Yes, Personal Data Confirmed</span>
+                                        <span style="color: #DC2626;">Yes, Confirmed</span>
                                     @elseif ($incident->involves_personal_data->value === 'NO')
-                                        <span style="color: #64748B;">No Personal Data Detected</span>
+                                        <span style="color: #64748B;">No Personal Data</span>
                                     @else
                                         <span style="color: #D97706;">Under Investigation</span>
                                     @endif
                                 </span>
                             </div>
                             <div class="meta-item">
-                                <span class="meta-label">Data Subject Impact</span>
+                                <span class="meta-label">Affected Individuals</span>
                                 <span class="meta-value">
                                     {{ number_format($incident->confirmed_affected ?? $incident->estimated_affected ?? 0) }} individuals
                                 </span>
                             </div>
                             <div class="meta-item">
-                                <span class="meta-label">Logged At</span>
-                                <span class="meta-value">{{ $incident->created_at->format('M d, Y H:i:s') }}</span>
+                                <span class="meta-label">Reported At</span>
+                                <span class="meta-value">{{ $incident->created_at->format('M d, Y H:i') }}</span>
                             </div>
                             <div class="meta-item">
-                                <span class="meta-label">Assessment Verifier</span>
-                                <span class="meta-value">{{ $incident->confirmer->name ?? 'Awaiting DPO Review' }}</span>
+                                <span class="meta-label">Assessed By</span>
+                                <span class="meta-value">{{ $incident->confirmer->name ?? 'Pending Review' }}</span>
                             </div>
                         </div>
 
                         <div class="form-group" style="margin-bottom: 0;">
-                            <label class="meta-label" style="margin-bottom: 6px; display: block;">Incident Description & Context</label>
+                            <label class="meta-label" style="margin-bottom: 6px; display: block;">Description</label>
                             <div class="desc-box">{{ $incident->description }}</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Incident Chronology Timeline (UC-05) -->
+                <!-- Compliance Assessment Panel -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h3 class="panel-title">Compliance Assessment</h3>
+                    </div>
+                    <div class="panel-body">
+                        <!-- Step 1: Confirmed Affected Individuals -->
+                        <div class="assessment-section">
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;">
+                                <div>
+                                    <div style="font-size: 11px; font-weight: 600; color: #64748B; text-transform: uppercase;">Affected Individuals</div>
+                                    <div style="font-size: 13px; font-weight: 700; color: #0F172A; margin-top: 2px;">
+                                        @if (is_null($incident->confirmed_affected))
+                                            <span style="color: #D97706;">Pending Confirmation (Est. {{ number_format($incident->estimated_affected ?? 0) }})</span>
+                                        @else
+                                            <span>{{ number_format($incident->confirmed_affected) }} individuals</span>
+                                            @if ($incident->confirmed_affected >= 500)
+                                                <span style="color: #DC2626; font-size: 11px; font-weight: 700; background: #FEE2E2; padding: 2px 6px; border-radius: 4px; margin-left: 6px;">&ge; 500 Threshold Met</span>
+                                            @endif
+                                        @endif
+                                    </div>
+                                </div>
+
+                                @if ($user->isDpo())
+                                    <button type="button" class="btn-override-toggle" onclick="toggleConfirmForm()" style="padding: 6px 12px; font-size: 11px;">
+                                        {{ is_null($incident->confirmed_affected) ? 'Set Count' : 'Edit' }}
+                                    </button>
+                                @endif
+                            </div>
+
+                            @if ($user->isDpo())
+                                <form id="form-confirm-affected" action="{{ route('incidents.confirm-affected', $incident->id) }}" method="POST" style="margin-top: 12px; display: {{ is_null($incident->confirmed_affected) ? 'block' : 'none' }}; border-top: 1px solid #E2E8F0; padding-top: 12px;">
+                                    @csrf
+                                    <div style="display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 10px; align-items: flex-end;">
+                                        <div>
+                                            <label class="form-label" for="confirmed_affected" style="margin-bottom: 4px;">Verified Count</label>
+                                            <input type="number" name="confirmed_affected" id="confirmed_affected" class="form-control" min="0" value="{{ $incident->confirmed_affected ?? $incident->estimated_affected ?? 0 }}" required>
+                                        </div>
+                                        <div>
+                                            <label class="form-label" for="involves_personal_data" style="margin-bottom: 4px;">Personal Data Status</label>
+                                            <select name="involves_personal_data" id="involves_personal_data" class="form-control">
+                                                <option value="YES" {{ ($incident->involves_personal_data->value === 'YES' || ($incident->confirmed_affected ?? 0) > 0) ? 'selected' : '' }}>Yes, Confirmed</option>
+                                                <option value="NO" {{ $incident->involves_personal_data->value === 'NO' ? 'selected' : '' }}>No Personal Data</option>
+                                                <option value="UNSURE" {{ $incident->involves_personal_data->value === 'UNSURE' ? 'selected' : '' }}>Under Investigation</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <button type="submit" class="btn-submit" style="width: auto; padding: 9px 16px; white-space: nowrap;">Save</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            @endif
+                        </div>
+
+                        <!-- Step 2: Sensitive Data Categories & Assessment Execution -->
+                        <div class="assessment-section">
+                            <div class="section-subhead">
+                                <span>Compromised Data Categories</span>
+                            </div>
+
+                            @if (is_null($incident->confirmed_affected))
+                                <div style="font-size: 12px; color: #64748B; background: #FFFBEB; border: 1px solid #FEF3C7; padding: 10px 14px; border-radius: 6px;">
+                                    Please set the number of affected individuals above to run the assessment.
+                                </div>
+                            @elseif ($user->isDpo())
+                                <form action="{{ route('incidents.assessments.store', $incident->id) }}" method="POST">
+                                    @csrf
+                                    <div class="category-grid">
+                                        @foreach ($dataCategories as $key => $category)
+                                            <label class="category-label-card">
+                                                <input type="checkbox" name="data_categories[]" value="{{ $key }}" style="margin-top: 2px; flex-shrink: 0;"
+                                                    {{ ($incident->latestAssessment && in_array($category['name'], $incident->latestAssessment->data_considered ?? [])) ? 'checked' : '' }}>
+                                                <div style="flex: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+                                                    <span style="font-size: 12px; font-weight: 600; color: #0F172A; line-height: 1.4;">{{ $category['name'] }}</span>
+                                                    <span class="category-tier-{{ strtolower($category['tier']) }}">{{ $category['tier'] }}</span>
+                                                </div>
+                                            </label>
+                                        @endforeach
+                                    </div>
+
+                                    <button type="submit" class="btn-submit" style="background: #2563EB;">
+                                        {{ $incident->latestAssessment ? 'Re-run Assessment' : 'Run Assessment' }}
+                                    </button>
+                                </form>
+                            @else
+                                <div style="font-size: 12px; color: #64748B;">
+                                    Assessment execution is restricted to the Data Protection Officer (DPO).
+                                </div>
+                            @endif
+                        </div>
+
+                        <!-- Step 3: Assessment Results & DPO Decision -->
+                        @if ($incident->latestAssessment)
+                            @php
+                                $assessment = $incident->latestAssessment;
+                                $scoreBadgeClass = match($assessment->harm_category?->value) {
+                                    'HIGH' => 'badge-high',
+                                    'MEDIUM' => 'badge-med',
+                                    default => 'badge-low',
+                                };
+                            @endphp
+                            <div class="assessment-section">
+                                <div class="section-subhead">
+                                    <span>Assessment Result</span>
+                                </div>
+
+                                <div class="score-result-grid">
+                                    <div class="score-display">
+                                        <div class="score-num">{{ number_format($assessment->harm_score, 2) }}</div>
+                                        <span class="score-category-badge {{ $scoreBadgeClass }}">
+                                            {{ $assessment->harm_category?->label() ?? 'Low Risk' }}
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <div style="font-size: 11px; font-weight: 600; color: #64748B; text-transform: uppercase; margin-bottom: 4px;">
+                                            Recommendation
+                                        </div>
+                                        <div style="margin-bottom: 8px;">
+                                            @if ($assessment->notifiable_status === 'NOTIFIABLE')
+                                                <span class="status-wrapper status-notifiable" style="font-size: 12px;">
+                                                    <span class="dot dot-red"></span>
+                                                    Notifiable (Mandatory Reporting)
+                                                </span>
+                                            @else
+                                                <span class="status-wrapper status-completed" style="font-size: 12px;">
+                                                    <span class="dot dot-green"></span>
+                                                    Not Notifiable (Internal Containment)
+                                                </span>
+                                            @endif
+                                        </div>
+
+                                        <div style="font-size: 11px; color: #64748B;">
+                                            Significant Harm: <strong>{{ $assessment->recommended_significant_harm ? 'Indicated' : 'Not Indicated' }}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Evaluation Rationale</label>
+                                    <div class="desc-box" style="font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; line-height: 1.5;">{{ $assessment->ai_reasoning }}</div>
+                                </div>
+
+                                <!-- Decision Status or Action Form -->
+                                @if ($assessment->isDecided())
+                                    <div style="background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 6px; padding: 12px 14px; margin-top: 12px;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                                            <span style="font-size: 12px; font-weight: 700; color: #166534;">
+                                                Final Decision: {{ $incident->status->label() }}
+                                            </span>
+                                            <span class="tag-badge tag-verified">
+                                                {{ $assessment->decision?->label() ?? 'Approved' }}
+                                            </span>
+                                        </div>
+                                        <div style="font-size: 11px; color: #166534;">
+                                            Decided by {{ $assessment->decidedBy->name ?? 'DPO' }} on {{ $assessment->decided_at?->format('M d, Y H:i') }}.
+                                        </div>
+                                        @if ($assessment->isOverridden())
+                                            <div style="margin-top: 6px; font-size: 11px; color: #9A3412; background: #FFEDD5; padding: 6px 8px; border-radius: 4px;">
+                                                <strong>Override Reason:</strong> {{ $assessment->override_reason }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                @elseif ($user->isDpo())
+                                    <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 14px; margin-top: 12px;">
+                                        <div class="decision-actions" style="margin-top: 0;">
+                                            <!-- Approve Button Form -->
+                                            <form action="{{ route('incidents.assessments.decide', ['id' => $incident->id, 'assessmentId' => $assessment->id]) }}" method="POST" onsubmit="return confirm('Confirm approval of system recommendation as {{ $assessment->notifiable_status }}?');">
+                                                @csrf
+                                                <input type="hidden" name="decision" value="APPROVED">
+                                                <button type="submit" class="btn-approve">
+                                                    &check; Approve Recommendation
+                                                </button>
+                                            </form>
+
+                                            <!-- Override Toggle Button -->
+                                            <button type="button" class="btn-override-toggle" onclick="toggleOverrideBox()">
+                                                &plusmn; Override
+                                            </button>
+                                        </div>
+
+                                        <!-- Override Form Box -->
+                                        <form id="override-form" action="{{ route('incidents.assessments.decide', ['id' => $incident->id, 'assessmentId' => $assessment->id]) }}" method="POST" class="override-box" style="display: none;">
+                                            @csrf
+                                            <input type="hidden" name="decision" value="OVERRIDDEN">
+
+                                            <div class="form-group">
+                                                <label class="form-label" for="final_notifiable_status">Select Final Status</label>
+                                                <select name="final_notifiable_status" id="final_notifiable_status" class="form-control" required>
+                                                    <option value="NOTIFIABLE" {{ $assessment->notifiable_status === 'NOT_NOTIFIABLE' ? 'selected' : '' }}>
+                                                        NOTIFIABLE (Trigger 72h Notification Deadline)
+                                                    </option>
+                                                    <option value="NOT_NOTIFIABLE" {{ $assessment->notifiable_status === 'NOTIFIABLE' ? 'selected' : '' }}>
+                                                        NOT NOTIFIABLE (Internal Containment)
+                                                    </option>
+                                                </select>
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #334155; cursor: pointer;">
+                                                    <input type="checkbox" name="final_significant_harm" value="1" {{ $assessment->recommended_significant_harm ? 'checked' : '' }}>
+                                                    Affirm Significant Harm to Individuals
+                                                </label>
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label class="form-label" for="override_reason">Justification for Override</label>
+                                                <textarea name="override_reason" id="override_reason" class="form-control" placeholder="Provide reason for overriding recommendation..." required></textarea>
+                                            </div>
+
+                                            <button type="submit" class="btn-submit" style="background: #D97706;">
+                                                Submit Override
+                                            </button>
+                                        </form>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Incident Chronology Timeline -->
                 <div class="panel-card">
                     <div class="panel-header">
                         <h3 class="panel-title">Incident Chronology & Investigation Timeline</h3>
@@ -773,30 +1173,29 @@
 
             <!-- Right Column: Evidence Upload Form & Repository -->
             <div>
-                <!-- Evidence Upload Form (UC-04) -->
+                <!-- Evidence Upload Form -->
                 @if ($user->isDpo() || $user->isItStaff())
                     <div class="panel-card">
                         <div class="panel-header">
-                            <h3 class="panel-title">Attach Digital Evidence</h3>
-                            <span class="panel-badge">UC-04</span>
+                            <h3 class="panel-title">Attach Evidence</h3>
                         </div>
                         <div class="panel-body">
                             <form action="{{ route('incidents.evidence.store', $incident->id) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 <input type="hidden" name="type" id="evidence_type_input" value="LOG">
 
-                                <label class="form-label">Select Evidence Mode</label>
+                                <label class="form-label">Evidence Type</label>
                                 <div class="type-selector">
                                     <button type="button" class="type-btn active" id="btn-type-log" onclick="switchEvidenceType('LOG')">
                                         Server Log File
                                     </button>
                                     <button type="button" class="type-btn" id="btn-type-narrative" onclick="switchEvidenceType('NARRATIVE')">
-                                        Investigator Narrative
+                                        Investigator Notes
                                     </button>
                                 </div>
 
                                 <div id="input-container-log" class="form-group">
-                                    <label class="form-label" for="evidence_file">Evidence Log / Dump File</label>
+                                    <label class="form-label" for="evidence_file">Evidence File</label>
                                     <input type="file" name="evidence_file" id="evidence_file" class="form-control" accept=".log,.txt,.csv,.json,.pdf">
                                     <span style="font-size: 11px; color: #64748B; margin-top: 4px; display: block;">
                                         Supported: .log, .txt, .csv, .json, .pdf (Max: 10MB)
@@ -804,12 +1203,12 @@
                                 </div>
 
                                 <div id="input-container-narrative" class="form-group" style="display: none;">
-                                    <label class="form-label" for="narrative_content">Investigation Observations & Notes</label>
-                                    <textarea name="narrative_content" id="narrative_content" class="form-control" placeholder="Enter chronological findings, server anomaly analysis, or forensic observations..."></textarea>
+                                    <label class="form-label" for="narrative_content">Investigation Notes</label>
+                                    <textarea name="narrative_content" id="narrative_content" class="form-control" placeholder="Enter findings, server anomaly analysis, or observations..."></textarea>
                                 </div>
 
                                 <div class="privacy-notice">
-                                    <strong>Automated PII Sanitization (NFR-18):</strong> Uploaded text is automatically masked (hiding email addresses and citizen ID numbers) before archival to comply with data privacy protection standards.
+                                    <strong>Privacy Protection:</strong> Sensitive identifiers (emails, phone numbers, citizen IDs) are masked automatically before saving.
                                 </div>
 
                                 <button type="submit" class="btn-submit">
@@ -820,10 +1219,10 @@
                     </div>
                 @endif
 
-                <!-- Attached Evidences Repository (Chain of Custody) -->
+                <!-- Attached Evidences Repository -->
                 <div class="panel-card">
                     <div class="panel-header">
-                        <h3 class="panel-title">Digital Chain of Custody</h3>
+                        <h3 class="panel-title">Attached Evidence</h3>
                         <span class="panel-badge">{{ $incident->evidences->count() }} Files</span>
                     </div>
                     <div class="panel-body">
@@ -878,6 +1277,20 @@
                 logBtn.classList.remove('active');
                 narrativeContainer.style.display = 'block';
                 logContainer.style.display = 'none';
+            }
+        }
+
+        function toggleConfirmForm() {
+            const form = document.getElementById('form-confirm-affected');
+            if (form) {
+                form.style.display = form.style.display === 'none' ? 'block' : 'none';
+            }
+        }
+
+        function toggleOverrideBox() {
+            const box = document.getElementById('override-form');
+            if (box) {
+                box.style.display = box.style.display === 'none' ? 'block' : 'none';
             }
         }
     </script>

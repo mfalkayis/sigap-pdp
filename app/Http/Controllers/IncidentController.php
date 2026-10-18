@@ -80,7 +80,7 @@ class IncidentController extends Controller
     }
 
     /**
-     * Menampilkan detail lengkap insiden, linimasa kronologi, dan berkas bukti (UC-04, UC-05).
+     * Menampilkan detail lengkap insiden, linimasa kronologi, berkas bukti, dan riwayat asesmen (UC-04, UC-05, UC-06).
      */
     public function show(int $id): View
     {
@@ -90,9 +90,14 @@ class IncidentController extends Controller
             'evidences.uploader',
             'timelineEntries.updater',
             'timelineEntries.evidence',
+            'latestAssessment.decidedBy',
+            'assessments.decidedBy',
         ])->findOrFail($id);
 
-        return view('incidents.show', compact('incident'));
+        $dataCategories = \App\Services\AssessmentService::DATA_CATEGORIES;
+
+        return view('incidents.show', compact('incident', 'dataCategories'));
     }
 }
+
 
