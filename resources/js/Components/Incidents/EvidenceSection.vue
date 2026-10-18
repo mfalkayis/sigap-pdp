@@ -1,0 +1,333 @@
+<script setup>
+import { ref, computed } from 'vue';
+import { useForm, usePage } from '@inertiajs/vue3';
+
+const props = defineProps({
+    incident: {
+        type: Object,
+        required: true,
+    },
+});
+
+const page = usePage();
+const user = computed(() => page.props.auth?.user);
+const canUpload = computed(() => user.value?.is_dpo || user.value?.is_it_staff);
+
+const evidenceMode = ref('LOG');
+
+const evidenceForm = useForm({
+    type: 'LOG',
+    evidence_file: null,
+    narrative_content: '',
+});
+
+const switchEvidenceType = (type) => {
+    evidenceMode.value = type;
+    evidenceForm.type = type;
+};
+
+const handleFileUpload = (e) => {
+    evidenceForm.evidence_file = e.target.files[0];
+};
+
+const submitEvidence = () => {
+    evidenceForm.post(route('incidents.evidence.store', props.incident.id), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            evidenceForm.reset('evidence_file', 'narrative_content');
+            const fileInput = document.getElementById('evidence_file_input');
+            if (fileInput) fileInput.value = '';
+        },
+    });
+};
+
+const formatDate = (dateStr) => {
+    if (!dateStr) return '-';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    });
+};
+</script>
+
+<template>
+    <div>
+        <!-- Panel: Attach Evidence Form -->
+        <div v-if="canUpload" class="panel-card">
+            <div class="panel-header">
+                <h2 class="panel-title">Attach Evidence</h2>
+            </div>
+            <div class="panel-body">
+                <form @submit.prevent="submitEvidence">
+                    <label class="form-label">Evidence Type</label>
+                    <div class="type-selector">
+                        <button
+                            type="button"
+                            :class="['type-btn', { active: evidenceMode === 'LOG' }]"
+                            @click="switchEvidenceType('LOG')"
+                        >
+                            Server Log File
+                        </button>
+                        <button
+                            type="button"
+                            :class="['type-btn', { active: evidenceMode === 'NARRATIVE' }]"
+                            @click="switchEvidenceType('NARRATIVE')"
+                        >
+                            Investigator Notes
+                        </button>
+                    </div>
+
+                    <div v-if="evidenceMode === 'LOG'" class="form-group">
+                        <label class="form-label" for="evidence_file_input">Evidence File</label>
+                        <input
+                            id="evidence_file_input"
+                            type="file"
+                            class="form-control"
+                            accept=".log,.txt,.csv,.json,.pdf"
+                            @change="handleFileUpload"
+                            required
+                        />
+                        <span style="font-size: 11px; color: #64748B; margin-top: 4px; display: block;">
+                            Supported: .log, .txt, .csv, .json, .pdf (Max: 10MB)
+                        </span>
+                    </div>
+
+                    <div v-else class="form-group">
+                        <label class="form-label" for="narrative_content">Investigation Notes</label>
+                        <textarea
+                            id="narrative_content"
+                            v-model="evidenceForm.narrative_content"
+                            class="form-control"
+                            placeholder="Enter findings, server anomaly analysis, or observations..."
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="privacy-notice">
+                        <strong>Privacy Protection:</strong> Sensitive identifiers (emails, phone numbers, citizen IDs) are masked automatically before saving.
+                    </div>
+
+                    <button type="submit" class="btn-submit" :disabled="evidenceForm.processing">
+                        <span v-if="evidenceForm.processing">Uploading...</span>
+                        <span v-else>Upload & Record Evidence</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Panel: Attached Evidence Repository -->
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2 class="panel-title">Attached Evidence</h2>
+                <span class="panel-badge">{{ incident.evidences?.length || 0 }} Files</span>
+            </div>
+            <div class="panel-body">
+                <div v-if="!incident.evidences || incident.evidences.length === 0" class="empty-placeholder">
+                    No evidence files uploaded yet.
+                </div>
+                <div v-else>
+                    <div v-for="evidence in incident.evidences" :key="evidence.id" class="evidence-item">
+                        <div class="evidence-header">
+                            <span class="evidence-name">{{ evidence.file_name }}</span>
+                            <span class="tag-badge tag-manual">{{ evidence.type === 'LOG' ? 'Log File' : 'Investigator Notes' }}</span>
+                        </div>
+
+                        <div class="evidence-sub">
+                            {{ (evidence.size_bytes / 1024).toFixed(1) }} KB &bull; Uploaded by {{ evidence.uploader?.name || 'System' }} on {{ formatDate(evidence.uploaded_at) }}
+                        </div>
+
+                        <details v-if="evidence.masked_content">
+                            <summary style="font-size: 11px; font-weight: 600; color: #2563EB; cursor: pointer; margin-bottom: 6px;">
+                                Preview
+                            </summary>
+                            <div class="masked-preview">{{ evidence.masked_content }}</div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<style scoped>
+.panel-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    overflow: hidden;
+}
+.panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.panel-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F172A;
+}
+.panel-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748B;
+    background: #F1F5F9;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+.panel-body {
+    padding: 20px;
+}
+.empty-placeholder {
+    padding: 30px;
+    text-align: center;
+    color: #94A3B8;
+    font-size: 13px;
+    background: #F8FAFC;
+    border: 1px dashed #E2E8F0;
+    border-radius: 6px;
+}
+.type-selector {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.type-btn {
+    flex: 1;
+    padding: 8px 12px;
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.type-btn.active {
+    background: #0F172A;
+    color: #FFFFFF;
+    border-color: #0F172A;
+}
+.form-group {
+    margin-bottom: 14px;
+}
+.form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+}
+.form-control {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 13px;
+    background: #FFFFFF;
+    color: #0F172A;
+}
+.form-control:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+}
+textarea.form-control {
+    min-height: 80px;
+    resize: vertical;
+}
+.privacy-notice {
+    font-size: 11px;
+    color: #475569;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 14px;
+    line-height: 1.4;
+}
+.btn-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #0F172A;
+    color: #FFFFFF;
+    padding: 9px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.15s ease;
+}
+.btn-submit:hover:not(:disabled) {
+    background: #1E293B;
+}
+.btn-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.evidence-item {
+    padding: 12px 14px;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    background: #F8FAFC;
+}
+.evidence-item:last-child {
+    margin-bottom: 0;
+}
+.evidence-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+.evidence-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0F172A;
+    word-break: break-all;
+}
+.evidence-sub {
+    font-size: 11px;
+    color: #64748B;
+    margin-bottom: 6px;
+}
+.masked-preview {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 11px;
+    color: #334155;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 150px;
+    overflow-y: auto;
+}
+.tag-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+}
+.tag-manual {
+    background: #F1F5F9;
+    color: #475569;
+}
+</style>
