@@ -268,3 +268,21 @@ docker compose exec app php artisan test
   Duration: 26.16s
 ```
 **Status: 100% Lulus (28 pengujian, 140 asersi).**
+
+---
+
+## FASE 9: Mitigasi Kerentanan PHP2Shell & Hardening Runtime PHP
+
+### Tujuan
+Menutup celah keamanan kritis berskala global **PHP2Shell** (CVE-2026-109619 & CVE-2026-109618, CVSS 9.2) yang menyerang *core runtime* PHP melalui manipulasi memori (*Use-After-Free* & *Memory Corruption*) pada penanganan paket *multipart/form-data*, serta menerapkan prinsip *defense-in-depth* pada lingkungan Docker container.
+
+### Langkah-langkah Pembuatan Berurutan:
+1. **Membuat File Konfigurasi Keamanan PHP (`docker/php/security.ini`)**:
+   - `session.upload_progress.enabled = Off`: Mematikan penanganan upload bawaan PHP di level runtime C yang menjadi vektor utama *Use-After-Free* (UAF) dan kebocoran memori worker. Mekanisme pelacakan unggahan berkas bukti insiden tetap aman karena ditangani di sisi client (Vue 3 / Inertia XHR).
+   - `expose_php = Off`: Mencegah *information disclosure* dan *fingerprinting* versi PHP pada header HTTP `X-Powered-By`.
+   - `disable_functions = exec,passthru,shell_exec,system,proc_open,popen`: Memblokir eksekusi perintah shell sistem dari kode PHP untuk mencegah eskalasi Remote Code Execution (RCE).
+   - `upload_max_filesize = 10M` & `post_max_size = 12M`: Menyelaraskan batasan ukuran file di level web server dengan aturan validasi bukti berkas log/PDF pada modul insiden (SRS/NFR-18).
+2. **Integrasi ke Lingkungan Container (`docker/php/Dockerfile`)**:
+   - Menambahkan instruksi `COPY docker/php/security.ini /usr/local/etc/php/conf.d/security.ini` ke image PHP-FPM aplikasi agar konfigurasi otomatis termuat saat container dijalankan.
+3. **Verifikasi & Build Ulang**:
+   - Membangun ulang container dengan `docker compose build --no-cache app queue` dan memvalidasi bahwa `session.upload_progress.enabled` bernilai `Off` di dalam runtime PHP.
