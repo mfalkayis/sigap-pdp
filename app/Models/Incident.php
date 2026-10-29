@@ -97,6 +97,30 @@ class Incident extends Model
         return $this->hasOne(Assessment::class)->latestOfMany();
     }
 
+        /**
+     * Relasi ke seluruh draf laporan insiden (ReportDraft).
+     */
+    public function reportDrafts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ReportDraft::class)->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Relasi ke draf laporan regulator (UU PDP).
+     */
+    public function pdpcReportDraft(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ReportDraft::class)->where('type', \App\Enums\ReportType::PDPC);
+    }
+
+    /**
+     * Relasi ke catatan penyerahan laporan resmi ke regulator (ReportSubmission).
+     */
+    public function reportSubmissions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ReportSubmission::class)->orderBy('submitted_at', 'desc');
+    }
+
 
     /**
      * Otomatis menghasilkan kode insiden berikutnya (contoh: INC-2026-001).
