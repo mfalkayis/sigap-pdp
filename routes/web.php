@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ReportController;
 
 // Redirect root ke dashboard atau login
 Route::get('/', function () {
@@ -37,6 +38,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/incidents/{id}/confirm-affected', [AssessmentController::class, 'confirmAffected'])->whereNumber('id')->name('incidents.confirm-affected');
         Route::post('/incidents/{id}/assessments', [AssessmentController::class, 'runAssessment'])->whereNumber('id')->name('incidents.assessments.store');
         Route::post('/incidents/{id}/assessments/{assessmentId}/decide', [AssessmentController::class, 'decide'])->whereNumber(['id', 'assessmentId'])->name('incidents.assessments.decide');
+        // Modul Pelaporan Regulasi & Penutupan Insiden (UC-07 s.d UC-12, UC-20, UC-21)
+        Route::post('/incidents/{id}/reports', [ReportController::class, 'generate'])->whereNumber('id')->name('incidents.reports.generate');
+        Route::put('/incidents/{id}/reports/{draftId}', [ReportController::class, 'update'])->whereNumber(['id', 'draftId'])->name('incidents.reports.update');
+        Route::post('/incidents/{id}/reports/{draftId}/finalize', [ReportController::class, 'finalize'])->whereNumber(['id', 'draftId'])->name('incidents.reports.finalize');
+        Route::get('/incidents/{id}/reports/{draftId}/export', [ReportController::class, 'export'])->whereNumber(['id', 'draftId'])->name('incidents.reports.export');
+        Route::post('/incidents/{id}/submissions', [ReportController::class, 'recordSubmission'])->whereNumber('id')->name('incidents.submissions.store');
     });
 
     // Detail Insiden, Bukti, dan Linimasa (UC-04 & UC-05) - Semua Pengguna Terautentikasi

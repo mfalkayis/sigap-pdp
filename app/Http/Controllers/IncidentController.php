@@ -85,6 +85,10 @@ class IncidentController extends Controller
             'timelineEntries.evidence',
             'latestAssessment.decidedBy',
             'assessments.decidedBy',
+            'reportDrafts.versions.editor',
+            'reportDrafts.creator',
+            'reportDrafts.finalizer',
+            'reportSubmissions.recorder',
         ])->findOrFail($id);
 
         $dataCategories = \App\Services\AssessmentService::DATA_CATEGORIES;
