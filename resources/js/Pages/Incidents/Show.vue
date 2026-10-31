@@ -6,6 +6,7 @@ import IncidentSpecs from '@/Components/Incidents/IncidentSpecs.vue';
 import ComplianceAssessment from '@/Components/Incidents/ComplianceAssessment.vue';
 import ChronologyTimeline from '@/Components/Incidents/ChronologyTimeline.vue';
 import EvidenceSection from '@/Components/Incidents/EvidenceSection.vue';
+import ReportSection from '@/Components/Incidents/ReportSection.vue';
 
 const props = defineProps({
     incident: {
@@ -38,8 +39,9 @@ const props = defineProps({
                 <ChronologyTimeline :timeline-entries="incident.timeline_entries || []" />
             </div>
 
-            <!-- Right Column: Evidence Upload Form & Repository -->
+            <!-- Right Column: Compliance Reports, Evidence Upload Form & Repository -->
             <div class="right-col">
+                <ReportSection :incident="incident" />
                 <EvidenceSection :incident="incident" />
             </div>
         </div>
