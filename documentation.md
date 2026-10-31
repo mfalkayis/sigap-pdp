@@ -286,3 +286,45 @@ Menutup celah keamanan kritis berskala global **PHP2Shell** (CVE-2026-109619 & C
    - Menambahkan instruksi `COPY docker/php/security.ini /usr/local/etc/php/conf.d/security.ini` ke image PHP-FPM aplikasi agar konfigurasi otomatis termuat saat container dijalankan.
 3. **Verifikasi & Build Ulang**:
    - Membangun ulang container dengan `docker compose build --no-cache app queue` dan memvalidasi bahwa `session.upload_progress.enabled` bernilai `Off` di dalam runtime PHP.
+
+---
+
+## FASE 10: Modul Otomatisasi Laporan Regulasi & Siklus Penutupan Insiden (UC-07 s.d. UC-12, UC-20, UC-21)
+
+### Tujuan
+Mengotomatisasi penyusunan dokumen hukum formal perlindungan data pribadi berbasis data investigasi forensik dan hasil asesmen, mengakomodasi hak koreksi DPO (*human-in-the-loop*), menyimpan rekam jejak revisi (*version audit trail*), serta memfasilitasi penutupan insiden setelah penyerahan laporan resmi ke regulator.
+
+### Komponen & Langkah Pembuatan Berurutan:
+1. **Enum & Skema Database (SDD Tabel 3.5.7, 3.5.8, 3.5.9)**:
+   - `ReportType`: `PDPC` (Laporan Regulator UU PDP), `INDIVIDUAL` (Pemberitahuan Subjek Data), `EXECUTIVE` (Ringkasan Manajemen).
+   - `ReportStatus`: `DRAFT`, `FINAL`.
+   - `ReportGeneratorType`: `AI`, `TEMPLATE`.
+   - Tabel `report_drafts`: Menyimpan status draf, jenis dokumen, konten Markdown terenkripsi, dan referensi pembuat/pemfinalisasi.
+   - Tabel `draft_versions`: Menyimpan snapshot nomor versi urut (`version_no`), waktu sunting, dan aktor penyunting untuk audit trail kepatuhan (UC-12).
+   - Tabel `report_submissions`: Menyimpan tanda terima penyerahan laporan eksternal (`reference_no` dan `submitted_at`) sebelum menutup tiket insiden.
+2. **Domain Service Generator Laporan (`app/Services/ReportGenerationService.php`)**:
+   - `generate()`: Menyusun draf laporan secara otomatis dari gabungan data insiden, linimasa investigasi, dan kategori data pribadi yang bocor.
+   - `validatePrerequisites()`: Memvalidasi kepatuhan hukum sebelum dokumen dapat dibuat (contoh: Laporan PDPC wajib berstatus `NOTIFIABLE`, Pemberitahuan Individu mewajibkan temuan *Significant Harm*).
+   - `updateDraft()`: Memperbarui isi draf oleh DPO dan otomatis menaikkan nomor versi revisi baru (`Rev #2`, `Rev #3`, dst.).
+   - `finalizeDraft()`: Mengunci status draf menjadi `FINAL` (UC-20).
+3. **Form Request & Controller (`app/Http/Controllers/ReportController.php`)**:
+   - Membatasi otorisasi mutlak hanya untuk DPO (`role:DPO`).
+   - Endpoint generator (`POST /incidents/{id}/reports`), editor draf (`PUT /incidents/{id}/reports/{draftId}`), finalisasi (`POST /incidents/{id}/reports/{draftId}/finalize`), ekspor file (`GET /incidents/{id}/reports/{draftId}/export`), dan pencatatan tanda terima penyerahan (`POST /incidents/{id}/submissions`).
+4. **Antarmuka Interaktif Vue 3 (`resources/js/Components/Incidents/ReportSection.vue`)**:
+   - Tab navigasi untuk 3 tipe dokumen hukum.
+   - Indikator kelayakan regulasi instan.
+   - Editor textarea Markdown interaktif dengan mode sunting dan pratinjau.
+   - Riwayat versi revisi (*revision history drawer*).
+   - Form penutupan insiden terintegrasi jika laporan resmi telah berstatus `FINAL`.
+5. **Jaminan Kualitas & Automated Testing (`tests/Feature/ReportTest.php` - 9 Skenario)**:
+   - 9 skenario lengkap yang memverifikasi seluruh alur positif, penolakan kondisi ilegal, *versioning*, ekspor, tanda terima submission, dan proteksi RBAC.
+
+### Hasil Eksekusi Uji Menyeluruh:
+```bash
+docker compose exec app php artisan test
+```
+```text
+  Tests:    37 passed (175 assertions)
+  Duration: 15.10s
+```
+**Status: 100% Lulus (37 pengujian, 175 asersi).**
