@@ -161,7 +161,7 @@ class ReportGenerationService
         }
     }
 
-    /**
+        /**
      * Generator Template Laporan Regulator Resmi (PDPC / UU PDP No. 27/2022).
      */
     protected function generatePdpcReport(Incident $incident): string
@@ -169,6 +169,13 @@ class ReportGenerationService
         $assessment = $incident->latestAssessment;
         $dataCategories = $assessment?->data_considered ? implode(', ', $assessment->data_considered) : 'Under Investigation';
         $affectedCount = $incident->confirmed_affected ?? $incident->estimated_affected ?? 'Pending final count';
+        $discoveredAtStr = $incident->discovered_at ? $incident->discovered_at->format('Y-m-d H:i T') : 'Unknown';
+        $deadlineStr = $incident->deadline_at ? $incident->deadline_at->format('Y-m-d H:i T') : 'Pending DPO Decision';
+        $harmScore = $assessment?->harm_score ?? 'Pending';
+        $harmCategoryLabel = $assessment?->harm_category?->label() ?? 'Pending Assessment';
+        $significantHarmStr = $this->boolToYesNo($assessment?->final_significant_harm);
+        $creatorName = $incident->creator?->name ?? 'System';
+        $creatorEmail = $incident->creator?->email ?? '-';
 
         $timelineMarkdown = '';
         foreach ($incident->timelineEntries as $entry) {
@@ -198,9 +205,9 @@ class ReportGenerationService
 ## 1. INCIDENT OVERVIEW
 - **Incident Reference ID:** {$incident->code}
 - **Incident Title:** {$incident->title}
-- **Date & Time of Discovery:** {$incident->discovered_at->format('Y-m-d H:i T')}
+- **Date & Time of Discovery:** {$discoveredAtStr}
 - **Affected System / Infrastructure:** {$incident->affected_system}
-- **Notification Requirement Status:** NOTIFIABLE (Statutory Deadline: {$incident->deadline_at?->format('Y-m-d H:i T')})
+- **Notification Requirement Status:** NOTIFIABLE (Statutory Deadline: {$deadlineStr})
 
 ## 2. DESCRIPTION OF THE INCIDENT
 {$incident->description}
@@ -208,8 +215,8 @@ class ReportGenerationService
 ## 3. ASSESSMENT OF PERSONAL DATA COMPROMISED
 - **Total Confirmed Affected Data Subjects:** {$affectedCount} individuals
 - **Categories of Personal Data Involved:** {$dataCategories}
-- **Assessed Harm Score:** {$assessment?->harm_score} ({$assessment?->harm_category?->label()})
-- **Significant Harm Potential:** {$this->boolToYesNo($assessment?->final_significant_harm)}
+- **Assessed Harm Score:** {$harmScore} ({$harmCategoryLabel})
+- **Significant Harm Potential:** {$significantHarmStr}
 - **Legal Evaluation Rationale:**
 {$assessment?->ai_reasoning}
 
@@ -224,7 +231,7 @@ class ReportGenerationService
 4. Additional monitoring rules were deployed across affected endpoints.
 
 ## 7. DATA PROTECTION OFFICER (DPO) SIGN-OFF
-- **Assigned DPO / Reviewer:** {$incident->creator->name} ({$incident->creator->email})
+- **Assigned DPO / Reviewer:** {$creatorName} ({$creatorEmail})
 - **Status of Report:** PENDING DPO FINAL REVIEW
 MARKDOWN;
     }
@@ -236,6 +243,7 @@ MARKDOWN;
     {
         $assessment = $incident->latestAssessment;
         $dataCategories = $assessment?->data_considered ? implode(', ', $assessment->data_considered) : 'General identification details';
+        $discoveredDateStr = $incident->discovered_at ? $incident->discovered_at->format('F d, Y') : 'recently';
 
         return <<<MARKDOWN
 # NOTICE OF DATA BREACH INCIDENT
@@ -249,7 +257,7 @@ We are writing to inform you of a recent security incident involving your person
 ---
 
 ### What Happened?
-On {$incident->discovered_at->format('F d, Y')}, our security team detected unauthorized access affecting {$incident->affected_system}. We initiated immediate incident response and containment procedures to prevent further unauthorized access.
+On {$discoveredDateStr}, our security team detected unauthorized access affecting {$incident->affected_system}. We initiated immediate incident response and containment procedures to prevent further unauthorized access.
 
 ### What Information Was Involved?
 Based on our forensic analysis to date, the personal data elements potentially affected include:
@@ -282,6 +290,12 @@ MARKDOWN;
     {
         $assessment = $incident->latestAssessment;
         $affectedCount = $incident->confirmed_affected ?? $incident->estimated_affected ?? 'Under Assessment';
+        $discoveredDateStr = $incident->discovered_at ? $incident->discovered_at->format('F d, Y') : 'recently';
+        $statusLabel = $incident->status->label();
+        $harmCategoryLabel = $assessment?->harm_category?->label() ?? 'Pending';
+        $harmScore = $assessment?->harm_score ?? 'Pending';
+        $notifiableStr = $this->boolToYesNo($incident->status === IncidentStatus::NOTIFIABLE);
+        $deadlineStr = $incident->deadline_at ? $incident->deadline_at->format('Y-m-d H:i T') : 'Not applicable';
 
         return <<<MARKDOWN
 # EXECUTIVE SUMMARY: SECURITY & DATA PRIVACY INCIDENT
@@ -291,14 +305,14 @@ MARKDOWN;
 ---
 
 ### 1. Executive Summary
-A cybersecurity and personal data breach incident was detected on **{$incident->discovered_at->format('F d, Y')}** affecting the **{$incident->affected_system}** environment. Initial containment has been executed, and impact assessments have been conducted pursuant to Personal Data Protection Act compliance requirements.
+A cybersecurity and personal data breach incident was detected on **{$discoveredDateStr}** affecting the **{$incident->affected_system}** environment. Initial containment has been executed, and impact assessments have been conducted pursuant to Personal Data Protection Act compliance requirements.
 
 ### 2. Business & Legal Impact Overview
-- **Regulatory Status:** {$incident->status->label()}
+- **Regulatory Status:** {$statusLabel}
 - **Confirmed Affected Individuals:** {$affectedCount}
-- **Assessed Harm Level:** {$assessment?->harm_category?->label()} (Score: {$assessment?->harm_score})
-- **Regulatory Notification Requirement:** {$this->boolToYesNo($incident->status === IncidentStatus::NOTIFIABLE)}
-- **72-Hour Statutory Deadline:** {$incident->deadline_at?->format('Y-m-d H:i T') ?? 'Not applicable'}
+- **Assessed Harm Level:** {$harmCategoryLabel} (Score: {$harmScore})
+- **Regulatory Notification Requirement:** {$notifiableStr}
+- **72-Hour Statutory Deadline:** {$deadlineStr}
 
 ### 3. Key Risks to the Organization
 1. **Regulatory Sanction Exposure**: Failure to report within statutory limits may incur regulatory scrutiny or administrative penalties.
