@@ -175,4 +175,12 @@ class Incident extends Model
 
         return $this->deadline_at->diffInHours(now()) <= 24;
     }
+
+    /**
+     * Relasi ke jejak audit log pemanggilan AI (AiRequestLog).
+     */
+    public function aiRequestLogs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AiRequestLog::class)->orderBy('occurred_at', 'desc');
+    }
 }

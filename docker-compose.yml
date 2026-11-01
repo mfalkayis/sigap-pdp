@@ -11,6 +11,7 @@ services:
     working_dir: /var/www
     volumes:
       - .:/var/www
+      - ./docker/php/security.ini:/usr/local/etc/php/conf.d/security.ini
     environment:
       - PHP_OPCACHE_ENABLE=0
     depends_on:
@@ -81,6 +82,7 @@ services:
     working_dir: /var/www
     volumes:
       - .:/var/www
+      - ./docker/php/security.ini:/usr/local/etc/php/conf.d/security.ini
     command: php artisan queue:work --sleep=3 --tries=3
     depends_on:
       - app

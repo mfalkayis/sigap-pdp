@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\AiServiceInterface;
 use App\Enums\EvidenceType;
 use App\Enums\TimelineOrigin;
 use App\Enums\TimelineVerificationStatus;
@@ -11,22 +12,21 @@ use App\Models\Incident;
 use App\Models\TimelineEntry;
 use App\Services\DataMaskingService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class EvidenceController extends Controller
 {
     public function __construct(
-        protected DataMaskingService $dataMaskingService
+        protected DataMaskingService $dataMaskingService,
+        protected AiServiceInterface $aiService
     ) {}
 
     /**
-     * Menyimpan berkas bukti atau catatan narasi ke dalam insiden (UC-04).
+     * Menyimpan berkas bukti atau catatan narasi ke dalam insiden (UC-04 & UC-05).
      */
     public function store(StoreEvidenceRequest $request, int $incidentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
-
         $validated = $request->validated();
 
         $fileName = null;
@@ -57,7 +57,7 @@ class EvidenceController extends Controller
             $sizeBytes = strlen($content ?? '');
         }
 
-        // Masking data pribadi melalui domain service (NFR-18)
+        // 1. Masking data pribadi melalui domain service (NFR-18)
         $maskedContent = $this->dataMaskingService->mask($content);
 
         DB::transaction(function () use ($incident, $validated, $fileName, $filePath, $content, $maskedContent, $sizeBytes, $request) {
@@ -73,7 +73,7 @@ class EvidenceController extends Controller
                 'uploaded_at' => now(),
             ]);
 
-            // Buat entri kronologi awal yang terhubung ke bukti ini
+            // 2. Buat entri audit bahwa bukti fisik/catatan telah diunggah
             TimelineEntry::create([
                 'incident_id' => $incident->id,
                 'evidence_id' => $evidence->id,
@@ -84,9 +84,26 @@ class EvidenceController extends Controller
                 'verification_status' => TimelineVerificationStatus::VERIFIED,
                 'updated_by' => $request->user()->id,
             ]);
+
+            // 3. Ekstraksi Linimasa Cerdas dengan AI (UC-04 & UC-05)
+            // AI membedah isi teks log untuk mengambil timestamp kejadian nyata di dalam file
+            $aiEvents = $this->aiService->extractTimeline($maskedContent, $incident, $evidence);
+
+            foreach ($aiEvents as $event) {
+                TimelineEntry::create([
+                    'incident_id' => $incident->id,
+                    'evidence_id' => $evidence->id,
+                    'event_time' => $event['event_time'], // Waktu nyata yang tertera di dalam teks log!
+                    'description' => $event['description'],
+                    'source' => $event['source'] ?? $fileName,
+                    'origin' => TimelineOrigin::AI,
+                    'verification_status' => TimelineVerificationStatus::NEEDS_CONFIRMATION,
+                    'updated_by' => $request->user()->id,
+                ]);
+            }
         });
 
         return redirect()->route('incidents.show', $incident->id)
-            ->with('success', 'Evidence has been successfully recorded and added to the incident timeline.');
+            ->with('success', 'Evidence uploaded. AI has analyzed the log and extracted chronological incident milestones into the timeline.');
     }
 }
