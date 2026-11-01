@@ -188,7 +188,9 @@ class ReportGenerationService
 
         $evidenceMarkdown = '';
         foreach ($incident->evidences as $evidence) {
-            $evidenceMarkdown .= "- **{$evidence->file_name}** ({$evidence->file_type->value}) - Logged size: " . number_format($evidence->file_size_bytes / 1024, 2) . " KB\n";
+            $typeName = $evidence->type ? $evidence->type->value : 'LOG';
+            $sizeKb = $evidence->size_bytes ? number_format($evidence->size_bytes / 1024, 2) : '0';
+            $evidenceMarkdown .= "- **{$evidence->file_name}** ({$typeName}) - Logged size: {$sizeKb} KB\n";
         }
         if (empty($evidenceMarkdown)) {
             $evidenceMarkdown = "_No technical evidence files attached._\n";
