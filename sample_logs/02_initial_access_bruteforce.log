@@ -1,0 +1,4 @@
+2026-10-22 22:04:11 [AUTH_GATEWAY] Rapid credential stuffing barrage initiated against endpoint /api/v1/auth/login
+2026-10-22 22:15:30 [AUTH_SECURITY] Threshold exceeded: 450 failed authentication attempts detected within 10 minutes
+2026-10-22 22:18:49 [AUTH_ALERT] Successful administrative session established for root_dev@sigap.test from unauthorized geographic origin (Tor Exit Node)
+

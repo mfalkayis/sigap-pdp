@@ -1,0 +1,4 @@
+2026-10-26 01:30:10 [EGRESS_MONITOR] Large binary database archive dump created: /tmp/customer_vault_dump_20261026.sql.gz (1.4 GB)
+2026-10-26 01:45:22 [EGRESS_NETWORK] Outbound encrypted HTTPS stream initiated to cloud storage bucket at 198.51.100.99
+2026-10-26 02:05:44 [SECURITY_ALERT] Data exfiltration completed: 48,500 customer records containing NRIC, financial profiles, and hashed credentials transferred offsite
+

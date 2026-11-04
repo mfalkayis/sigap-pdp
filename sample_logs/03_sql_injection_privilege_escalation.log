@@ -1,0 +1,4 @@
+2026-10-24 14:02:18 [DB_AUDIT] Anomaly SQL syntax detected: SELECT * FROM users WHERE id = 1 UNION SELECT null, username, password_hash, nric FROM user_vault
+2026-10-24 14:08:55 [DB_SECURITY] Database role elevated: user 'portal_service' granted SUPERUSER and GRANT OPTION privileges
+2026-10-24 14:15:33 [SEC_MONITOR] Internal database access logging process was forcibly killed by elevated process ID #4182
+

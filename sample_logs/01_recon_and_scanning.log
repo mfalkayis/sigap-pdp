@@ -1,0 +1,4 @@
+2026-10-20 03:12:05 [INGRESS_FW] Anomaly port sweep detected from external IP 198.51.100.42 targeting ports 80, 443, 3306, 8080
+2026-10-20 03:15:40 [WAF_ALERT] Suspicious automated reconnaissance tool signature (DirBuster/GoBuster) identified on host cluster
+2026-10-20 03:22:18 [INGRESS_FW] IP 198.51.100.42 mapped public endpoints: /admin, /api/v1/auth, /swagger-ui
+

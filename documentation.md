@@ -328,3 +328,37 @@ docker compose exec app php artisan test
   Duration: 15.10s
 ```
 **Status: 100% Lulus (37 pengujian, 175 asersi).**
+
+---
+
+## FASE 11: Integrasi Layanan AI (LLM Engine) & Ekstraksi Linimasa Cerdas (UC-04, UC-05, NFR-16)
+
+### Tujuan
+Mengintegrasikan layanan kecerdasan buatan berbasis *Large Language Model* (LLM) untuk membedah teks berkas bukti log teknis, mengekstrak timestamp kejadian dan anomali riil di dalam log (bukan waktu unggah file), memberikan rekomendasi penilaian risiko, serta merekam seluruh telemetri AI ke dalam tabel log audit sesuai mandat NFR-16 dan SDD Tabel 3.5.11.
+
+### Komponen & Langkah Pembuatan Berurutan:
+1. **Enum & Skema Database (SDD Tabel 3.5.11 & NFR-16)**:
+   - `AiFeature`: `TIMELINE_EXTRACTION`, `RISK_ASSESSMENT`, `REPORT_DRAFTING`.
+   - `AiRequestStatus`: `SUCCESS`, `FAILED`, `TIMEOUT` (batas maksimal 45 detik sesuai NFR-07).
+   - Tabel `ai_request_logs`: Menyimpan jejak pemanggilan AI, model penyedia (`MOCK`, `GEMINI`, `OPENAI`), latensi milidetik (`latency_ms`), penggunaan token (*prompt*, *completion*, *total*), serta relasi ke insiden dan berkas bukti.
+2. **Arsitektur Service Terisolasi (Clean Architecture & Adapter Pattern)**:
+   - `config/ai.php`: Konfigurasi fleksibel untuk berganti penyedia LLM melalui variabel lingkungan (`.env`).
+   - `AiServiceInterface` (`app/Contracts/AiServiceInterface.php`): Kontrak antarmuka fungsi AI yang seragam.
+   - `MockAiService` (`app/Services/Ai/MockAiService.php`): Mesin ekstraksi regex forensik cerdas untuk lingkungan lokal dan testing tanpa ketergantungan API key internet.
+   - `GeminiAiService` (`app/Services/Ai/GeminiAiService.php`): Implementasi pemanggilan HTTP REST API ke Google Gemini (`gemini-1.5-flash`) dengan penegakan skema JSON (*Structured Outputs*), timeout 45 detik, serta mekanisme fallback transparan ke Mock.
+   - Pendaftaran IoC Container pada `AppServiceProvider.php`.
+3. **Integrasi Alur Bukti Log (`app/Http/Controllers/EvidenceController.php`)**:
+   - Setelah berkas bukti log disanitasi dari data pribadi (PII Masking), teks log dikirim ke `AiServiceInterface`.
+   - Peristiwa anomali yang ditemukan AI otomatis disimpan ke tabel `timeline_entries` dengan tanggal riil dari log, penanda `origin = 'AI'`, dan status `verification_status = 'NEEDS_CONFIRMATION'` untuk ditinjau oleh DPO (prinsip *Human-in-the-Loop*).
+4. **Verifikasi Pengujian Otomatis (`tests/Feature/AiTimelineExtractionTest.php`)**:
+   - Memvalidasi secara ilmiah bahwa berkas log dengan tanggal masa lalu diekstrak dengan akurat ke dalam entri linimasa dan seluruh telemetri tersimpan rapi di tabel `ai_request_logs`.
+
+### Hasil Eksekusi Uji Menyeluruh:
+```bash
+docker compose exec app php artisan test
+```
+```text
+  Tests:    38 passed (183 assertions)
+  Duration: 18.20s
+```
+**Status: 100% Lulus (38 pengujian, 183 asersi).**
