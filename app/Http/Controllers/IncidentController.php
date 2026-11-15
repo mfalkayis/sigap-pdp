@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\IncidentStatus;
 use App\Enums\PersonalDataInvolvement;
 use App\Http\Requests\StoreIncidentRequest;
+use App\Enums\TimelineVerificationStatus;
+use App\Models\TimelineEntry;
 use App\Models\Incident;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,6 +96,40 @@ class IncidentController extends Controller
         $dataCategories = \App\Services\AssessmentService::DATA_CATEGORIES;
 
         return Inertia::render('Incidents/Show', compact('incident', 'dataCategories'));
+    }
+
+        /**
+     * Memverifikasi entri linimasa oleh DPO (UC-18).
+     */
+    public function verifyTimeline(Request $request, int $id, int $timelineId): RedirectResponse
+    {
+        $incident = Incident::findOrFail($id);
+        $entry = TimelineEntry::where('incident_id', $incident->id)->findOrFail($timelineId);
+
+        $entry->update([
+            'verification_status' => TimelineVerificationStatus::VERIFIED,
+            'updated_by' => $request->user()->id,
+        ]);
+
+        return redirect()->route('incidents.show', $incident->id)
+            ->with('success', 'Timeline milestone has been officially verified by DPO.');
+    }
+
+    /**
+     * Menolak entri linimasa temuan AI oleh DPO (UC-18).
+     */
+    public function rejectTimeline(Request $request, int $id, int $timelineId): RedirectResponse
+    {
+        $incident = Incident::findOrFail($id);
+        $entry = TimelineEntry::where('incident_id', $incident->id)->findOrFail($timelineId);
+
+        $entry->update([
+            'verification_status' => TimelineVerificationStatus::REJECTED,
+            'updated_by' => $request->user()->id,
+        ]);
+
+        return redirect()->route('incidents.show', $incident->id)
+            ->with('success', 'Timeline entry has been marked as rejected by DPO.');
     }
 }
 

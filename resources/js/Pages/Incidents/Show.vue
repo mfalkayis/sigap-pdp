@@ -36,7 +36,7 @@ const props = defineProps({
             <div class="left-col">
                 <IncidentSpecs :incident="incident" />
                 <ComplianceAssessment :incident="incident" :data-categories="dataCategories" />
-                <ChronologyTimeline :timeline-entries="incident.timeline_entries || []" />
+                <ChronologyTimeline :incident-id="incident.id" :timeline-entries="incident.timeline_entries || []" />
             </div>
 
             <!-- Right Column: Compliance Reports, Evidence Upload Form & Repository -->

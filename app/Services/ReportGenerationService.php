@@ -179,6 +179,9 @@ class ReportGenerationService
 
         $timelineMarkdown = '';
         foreach ($incident->timelineEntries as $entry) {
+            if ($entry->verification_status === \App\Enums\TimelineVerificationStatus::REJECTED) {
+                continue;
+            }
             $timeStr = $entry->event_time ? $entry->event_time->format('Y-m-d H:i T') : 'Unknown';
             $timelineMarkdown .= "- **[{$timeStr}]**: {$entry->description}\n";
         }
