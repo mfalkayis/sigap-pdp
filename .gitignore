@@ -34,3 +34,4 @@ docker/mysql/data/
 /storage/logs/*.log
 bootstrap/cache/*.php
 .phpunit.result.cache
+/.config/

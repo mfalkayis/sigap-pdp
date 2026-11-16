@@ -13,7 +13,7 @@ services:
       - .:/var/www
       - ./docker/php/security.ini:/usr/local/etc/php/conf.d/security.ini
     environment:
-      - PHP_OPCACHE_ENABLE=0
+      - PHP_OPCACHE_ENABLE=1
     depends_on:
       - mysql
     networks:
