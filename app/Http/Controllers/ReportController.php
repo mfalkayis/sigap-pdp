@@ -18,6 +18,8 @@ use App\Services\ReportGenerationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class ReportController extends Controller
@@ -103,6 +105,31 @@ class ReportController extends Controller
         return response($draft->content, 200, [
             'Content-Type' => 'text/markdown; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
+    }
+     /**
+     * Menampilkan dokumen laporan cetak resmi berstandar UU PDP / Print-Ready PDF (UC-11).
+     */
+    public function printView(Request $request, int $incidentId, int $draftId): InertiaResponse
+    {
+        if (! $request->user()?->isDpo()) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $incident = Incident::with(['creator', 'latestAssessment', 'timelineEntries', 'evidences'])
+            ->findOrFail($incidentId);
+
+        $draft = ReportDraft::where('incident_id', $incident->id)->findOrFail($draftId);
+
+        // Konversi markdown laporan menjadi semantic HTML menggunakan parser bawaan Laravel
+        $htmlContent = \Illuminate\Support\Str::markdown($draft->content);
+
+        return Inertia::render('Reports/Print', [
+            'incident' => $incident,
+            'draft' => $draft,
+            'htmlContent' => $htmlContent,
+            'dpo' => $request->user(),
+            'printedAt' => now()->format('d F Y, H:i T'),
         ]);
     }
 

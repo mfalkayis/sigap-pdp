@@ -43,6 +43,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/incidents/{id}/reports/{draftId}', [ReportController::class, 'update'])->whereNumber(['id', 'draftId'])->name('incidents.reports.update');
         Route::post('/incidents/{id}/reports/{draftId}/finalize', [ReportController::class, 'finalize'])->whereNumber(['id', 'draftId'])->name('incidents.reports.finalize');
         Route::get('/incidents/{id}/reports/{draftId}/export', [ReportController::class, 'export'])->whereNumber(['id', 'draftId'])->name('incidents.reports.export');
+        Route::get('/incidents/{id}/reports/{draftId}/print', [ReportController::class, 'printView'])->whereNumber(['id', 'draftId'])->name('incidents.reports.print');
         Route::post('/incidents/{id}/submissions', [ReportController::class, 'recordSubmission'])->whereNumber('id')->name('incidents.submissions.store');
 
         // Verifikasi Entri Linimasa Temuan AI oleh DPO (UC-18)

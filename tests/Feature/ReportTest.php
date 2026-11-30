@@ -287,4 +287,54 @@ class ReportTest extends TestCase
             ->post("/incidents/{$this->incident->id}/reports", ['type' => ReportType::PDPC->value])
             ->assertForbidden();
     }
+
+    /**
+     * Skenario 10: DPO dapat membuka halaman cetak dokumen resmi / PDF (UC-11).
+     */
+    public function test_dpo_can_view_print_ready_report_document(): void
+    {
+        $draft = ReportDraft::create([
+            'incident_id' => $this->incident->id,
+            'type' => ReportType::PDPC,
+            'content' => "# Official PDPC Report\n\nDetailed breakdown of incident chronology.",
+            'status' => ReportStatus::FINAL,
+            'created_by' => $this->dpo->id,
+        ]);
+
+        $response = $this->actingAs($this->dpo)
+            ->get("/incidents/{$this->incident->id}/reports/{$draft->id}/print");
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Reports/Print')
+            ->has('incident')
+            ->has('draft')
+            ->has('htmlContent')
+            ->where('draft.id', $draft->id)
+        );
+    }
+
+    /**
+     * Skenario 11: Pengguna non-DPO dilarang mengakses dokumen cetak resmi (RBAC Security).
+     */
+    public function test_non_dpo_cannot_access_print_ready_report(): void
+    {
+        $draft = ReportDraft::create([
+            'incident_id' => $this->incident->id,
+            'type' => ReportType::PDPC,
+            'content' => "# Sensitive Regulatory Report",
+            'status' => ReportStatus::FINAL,
+            'created_by' => $this->dpo->id,
+        ]);
+
+        // IT Staff dilarang
+        $this->actingAs($this->itStaff)
+            ->get("/incidents/{$this->incident->id}/reports/{$draft->id}/print")
+            ->assertForbidden();
+
+        // Management dilarang
+        $this->actingAs($this->management)
+            ->get("/incidents/{$this->incident->id}/reports/{$draft->id}/print")
+            ->assertForbidden();
+    }
 }

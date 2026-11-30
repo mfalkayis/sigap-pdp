@@ -268,6 +268,17 @@ const formatDate = (dateStr) => {
                             📥 Export (.md)
                         </a>
 
+                        <!-- Tombol Cetak / Simpan PDF Dokumen Resmi (UC-11) -->
+                        <a
+                            v-if="isDpo"
+                            :href="route('incidents.reports.print', { id: incident.id, draftId: currentDraft.id })"
+                            class="btn-secondary btn-print-doc"
+                            target="_blank"
+                            title="Buka dokumen resmi format cetak / PDF"
+                        >
+                            🖨️ Cetak / PDF
+                        </a>
+
                         <!-- Regenerate Button (DPO Only) -->
                         <button
                             v-if="isDpo && currentDraft.status === 'DRAFT'"
@@ -920,6 +931,16 @@ const formatDate = (dateStr) => {
 
 .btn-secondary:hover {
     background: #E2E8F0;
+}
+
+.btn-print-doc {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border-color: #BFDBFE;
+}
+
+.btn-print-doc:hover {
+    background: #DBEAFE;
 }
 
 .btn-cancel {
