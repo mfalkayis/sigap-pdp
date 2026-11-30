@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 defineProps({
@@ -12,6 +12,18 @@ defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const flash = computed(() => page.props.flash || {});
+const notifications = computed(() => page.props.notifications || { unread_count: 0, items: [] });
+
+const showNotifDropdown = ref(false);
+
+const openNotification = (notif) => {
+    showNotifDropdown.value = false;
+    router.post(route('notifications.read', notif.id));
+};
+
+const markAllNotificationsRead = () => {
+    router.post(route('notifications.read-all'), {}, { preserveScroll: true });
+};
 
 const logout = () => {
     router.post(route('logout'));
@@ -53,10 +65,62 @@ const roleBadgeClass = computed(() => {
                     <Link v-if="user.is_dpo" :href="route('users.index')" class="nav-item">
                         Users
                     </Link>
+                    <Link v-if="user.is_dpo" :href="route('audit-logs.index')" class="nav-item">
+                        Audit Logs
+                    </Link>
                 </nav>
             </div>
 
             <div class="user-nav" v-if="user">
+                <!-- Lonceng Notifikasi In-App (UC-19 & UC-26) -->
+                <div class="notif-wrapper">
+                    <button
+                        type="button"
+                        class="btn-notif"
+                        @click="showNotifDropdown = !showNotifDropdown"
+                        title="Regulatory & Subscription Alerts"
+                    >
+                        &#128276;
+                        <span v-if="notifications.unread_count > 0" class="notif-badge">
+                            {{ notifications.unread_count }}
+                        </span>
+                    </button>
+
+                    <div v-if="showNotifDropdown" class="notif-dropdown">
+                        <div class="notif-header">
+                            <span>Alerts &amp; Deadlines</span>
+                            <button
+                                v-if="notifications.unread_count > 0"
+                                type="button"
+                                class="btn-mark-all"
+                                @click="markAllNotificationsRead"
+                            >
+                                Mark all read
+                            </button>
+                        </div>
+
+                        <div v-if="!notifications.items || notifications.items.length === 0" class="notif-empty">
+                            No regulatory or subscription alerts.
+                        </div>
+
+                        <div v-else class="notif-list">
+                            <button
+                                v-for="item in notifications.items"
+                                :key="item.id"
+                                type="button"
+                                :class="['notif-item', { unread: !item.read_at }]"
+                                @click="openNotification(item)"
+                            >
+                                <div class="notif-title">
+                                    <span v-if="item.incident_code" class="notif-code">{{ item.incident_code }}</span>
+                                    {{ item.label }}
+                                </div>
+                                <div v-if="item.incident_title" class="notif-sub">{{ item.incident_title }}</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <span class="user-name">{{ user.name }}</span>
                 <span :class="['role-badge', roleBadgeClass]">{{ user.role_label || user.role }}</span>
                 <button type="button" @click="logout" class="btn-logout">
@@ -161,6 +225,101 @@ const roleBadgeClass = computed(() => {
     display: flex;
     align-items: center;
     gap: 14px;
+}
+.notif-wrapper {
+    position: relative;
+}
+.btn-notif {
+    position: relative;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.notif-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #DC2626;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+}
+.notif-dropdown {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: 340px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+    z-index: 80;
+    overflow: hidden;
+}
+.notif-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0F172A;
+}
+.btn-mark-all {
+    background: transparent;
+    border: none;
+    color: #2563EB;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.notif-empty {
+    padding: 20px 14px;
+    font-size: 12px;
+    color: #94A3B8;
+    text-align: center;
+}
+.notif-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 300px;
+    overflow-y: auto;
+}
+.notif-item {
+    text-align: left;
+    background: #FFFFFF;
+    border: none;
+    border-bottom: 1px solid #F1F5F9;
+    padding: 10px 14px;
+    cursor: pointer;
+}
+.notif-item.unread {
+    background: #EFF6FF;
+}
+.notif-item:hover {
+    background: #F8FAFC;
+}
+.notif-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0F172A;
+}
+.notif-code {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    color: #2563EB;
+    margin-right: 4px;
+}
+.notif-sub {
+    font-size: 11px;
+    color: #64748B;
+    margin-top: 2px;
 }
 .user-name {
     font-size: 13px;

@@ -12,6 +12,10 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    urgentIncidents: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const page = usePage();
@@ -72,6 +76,25 @@ const getPiiBadge = (involvement) => {
                 <Link :href="route('incidents.create')" class="btn-primary">
                     + Report Incident
                 </Link>
+            </div>
+        </div>
+
+        <!-- UC-19: 72-Hour Regulatory Deadline Warning Banner -->
+        <div v-if="urgentIncidents.length > 0" class="deadline-banner">
+            <div class="banner-title">
+                &#9888; Regulatory Notification Deadline Alert (72-Hour PDPA Mandate)
+            </div>
+            <div class="banner-list">
+                <div v-for="item in urgentIncidents" :key="item.id" class="banner-row">
+                    <span>
+                        <strong>{{ item.code }}</strong> — {{ item.title }}:
+                        <strong v-if="item.is_overdue" class="text-red">OVERDUE (Deadline Passed)</strong>
+                        <strong v-else>{{ item.remaining_hours }}h remaining</strong>
+                    </span>
+                    <Link :href="route('incidents.show', item.id)" class="banner-link">
+                        Open Incident &rarr;
+                    </Link>
+                </div>
             </div>
         </div>
 
@@ -441,5 +464,39 @@ const getPiiBadge = (involvement) => {
 .page-link.disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+.deadline-banner {
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-left: 4px solid #DC2626;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+}
+.banner-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #991B1B;
+    margin-bottom: 8px;
+}
+.banner-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.banner-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: #7F1D1D;
+}
+.banner-link {
+    font-weight: 700;
+    color: #DC2626;
+    text-decoration: none;
+}
+.banner-link:hover {
+    text-decoration: underline;
 }
 </style>

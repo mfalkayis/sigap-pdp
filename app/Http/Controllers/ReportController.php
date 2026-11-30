@@ -80,6 +80,14 @@ class ReportController extends Controller
         try {
             $this->reportService->finalizeDraft($draft, $request->user());
 
+            \App\Services\AuditLogger::record(
+                action: 'report_finalized',
+                entityType: 'ReportDraft',
+                entityId: $draft->id,
+                incidentId: $incident->id,
+                detail: ['type' => $draft->type->value, 'status' => 'FINAL']
+            );
+
             return redirect()->route('incidents.show', $incident->id)
                 ->with('success', "Report {$draft->type->label()} has been finalized and locked.");
         } catch (\InvalidArgumentException $e) {
@@ -155,6 +163,14 @@ class ReportController extends Controller
                 'status' => IncidentStatus::COMPLETED,
                 'completed_at' => now(),
             ]);
+
+            \App\Services\AuditLogger::record(
+                action: 'incident_closed',
+                entityType: 'Incident',
+                entityId: $incident->id,
+                incidentId: $incident->id,
+                detail: ['reference_no' => $validated['reference_no'] ?? null, 'status' => 'COMPLETED']
+            );
 
             TimelineEntry::create([
                 'incident_id' => $incident->id,

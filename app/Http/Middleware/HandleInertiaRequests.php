@@ -55,6 +55,40 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            'notifications' => fn () => $user ? $this->resolveUserNotifications($user->id) : ['unread_count' => 0, 'items' => []],
+        ];
+    }
+
+    /**
+     * Mengambil daftar peringatan tenggat & langganan milik pengguna (UC-19 & UC-26).
+     */
+    protected function resolveUserNotifications(int $userId): array
+    {
+        $unreadCount = \App\Models\SystemNotification::where('user_id', $userId)
+            ->whereNull('read_at')
+            ->count();
+
+        $items = \App\Models\SystemNotification::with('incident:id,code,title')
+            ->where('user_id', $userId)
+            ->orderByRaw('read_at IS NULL DESC')
+            ->orderBy('sent_at', 'desc')
+            ->limit(8)
+            ->get()
+            ->map(fn (\App\Models\SystemNotification $n) => [
+                'id' => $n->id,
+                'type' => $n->type->value,
+                'label' => $n->type->label(),
+                'severity' => $n->type->severity(),
+                'incident_id' => $n->incident_id,
+                'incident_code' => $n->incident?->code,
+                'incident_title' => $n->incident?->title,
+                'sent_at' => $n->sent_at?->toISOString(),
+                'read_at' => $n->read_at?->toISOString(),
+            ]);
+
+        return [
+            'unread_count' => $unreadCount,
+            'items' => $items,
         ];
     }
 }

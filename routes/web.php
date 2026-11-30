@@ -7,6 +7,9 @@ use App\Http\Controllers\IncidentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\NotificationController;
+
 // Redirect root ke dashboard atau login
 Route::get('/', function () {
     return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
@@ -33,6 +36,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/incidents/{id}/evidence', [EvidenceController::class, 'store'])->whereNumber('id')->name('incidents.evidence.store');
     });
 
+    // Notifikasi Peringatan In-App (UC-19 & UC-26)
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->whereNumber('id')->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
     // Modul Asesmen Kepatuhan & Keputusan Regulasi (UC-06, UC-07, UC-17) - Khusus DPO
     Route::middleware('role:DPO')->group(function () {
         Route::post('/incidents/{id}/confirm-affected', [AssessmentController::class, 'confirmAffected'])->whereNumber('id')->name('incidents.confirm-affected');
@@ -51,7 +58,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/users/{id}', [UserController::class, 'update'])->whereNumber('id')->name('users.update');
         Route::post('/users/{id}/reset-password', [UserController::class, 'resetPassword'])->whereNumber('id')->name('users.reset-password');
         Route::post('/users/{id}/toggle-active', [UserController::class, 'toggleActive'])->whereNumber('id')->name('users.toggle-active');
-
+         // Jejak Audit Sistem Append-Only (RF-21 & SDD 3.5.10) - Khusus DPO
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         // Verifikasi Entri Linimasa Temuan AI oleh DPO (UC-18)
         Route::post('/incidents/{id}/timeline/{timelineId}/verify', [IncidentController::class, 'verifyTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.verify');
         Route::post('/incidents/{id}/timeline/{timelineId}/reject', [IncidentController::class, 'rejectTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.reject');

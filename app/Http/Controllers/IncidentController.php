@@ -57,7 +57,25 @@ class IncidentController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        return Inertia::render('Incidents/Index', compact('stats', 'incidents'));
+        // UC-19: Banner peringatan tenggat 72 jam pada dashboard untuk DPO
+        $urgentIncidents = $user->isDpo()
+            ? Incident::where('status', IncidentStatus::NOTIFIABLE)
+                ->whereNotNull('deadline_at')
+                ->whereNull('completed_at')
+                ->whereNull('archived_at')
+                ->where('deadline_at', '<=', now()->addHours(48))
+                ->orderBy('deadline_at', 'asc')
+                ->get(['id', 'code', 'title', 'deadline_at'])
+                ->map(fn (Incident $inc) => [
+                    'id' => $inc->id,
+                    'code' => $inc->code,
+                    'title' => $inc->title,
+                    'remaining_hours' => $inc->remainingHours(),
+                    'is_overdue' => $inc->isDeadlineOverdue(),
+                ])
+            : [];
+
+        return Inertia::render('Incidents/Index', compact('stats', 'incidents', 'urgentIncidents'));
     }
 
     /**
@@ -102,6 +120,14 @@ class IncidentController extends Controller
                 'assigned_at' => now(),
             ]);
         }
+
+        \App\Services\AuditLogger::record(
+            action: 'incident_created',
+            entityType: 'Incident',
+            entityId: $incident->id,
+            incidentId: $incident->id,
+            detail: ['code' => $incident->code, 'status' => $incident->status->value]
+        );
 
         return redirect()->route('incidents.index')->with('success', "New breach incident {$incident->code} has been successfully reported.");
     }
@@ -184,12 +210,20 @@ class IncidentController extends Controller
                 ->with('error', 'This IT Staff member is already assigned to this incident.');
         }
 
-        IncidentAssignment::create([
+        $assignment = IncidentAssignment::create([
             'incident_id' => $incident->id,
             'user_id' => $validated['user_id'],
             'assigned_by' => $request->user()->id,
             'assigned_at' => now(),
         ]);
+
+        \App\Services\AuditLogger::record(
+            action: 'staff_assigned',
+            entityType: 'IncidentAssignment',
+            entityId: $assignment->id,
+            incidentId: $incident->id,
+            detail: ['user_id' => (int) $validated['user_id']]
+        );
 
         return redirect()->route('incidents.show', $incident->id)
             ->with('success', 'IT Staff member has been assigned to this incident.');
@@ -208,6 +242,14 @@ class IncidentController extends Controller
         $assignment->update([
             'revoked_at' => now(),
         ]);
+
+        \App\Services\AuditLogger::record(
+            action: 'staff_revoked',
+            entityType: 'IncidentAssignment',
+            entityId: $assignment->id,
+            incidentId: $incident->id,
+            detail: ['user_id' => $assignment->user_id]
+        );
 
         return redirect()->route('incidents.show', $incident->id)
             ->with('success', 'IT Staff assignment has been revoked immediately.');

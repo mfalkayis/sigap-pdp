@@ -38,12 +38,22 @@ class AssessmentController extends Controller
                 : $incident->involves_personal_data->value
         );
 
+        $oldConfirmed = $incident->confirmed_affected;
+
         $incident->update([
             'confirmed_affected' => $validated['confirmed_affected'],
             'involves_personal_data' => $involvement,
             'confirmed_by' => $request->user()->id,
             'confirmed_at' => now(),
         ]);
+
+        \App\Services\AuditLogger::record(
+            action: 'confirmed_affected_updated',
+            entityType: 'Incident',
+            entityId: $incident->id,
+            incidentId: $incident->id,
+            detail: ['old' => $oldConfirmed, 'new' => (int) $validated['confirmed_affected']]
+        );
 
         TimelineEntry::create([
             'incident_id' => $incident->id,
@@ -160,6 +170,18 @@ class AssessmentController extends Controller
                 'verification_status' => TimelineVerificationStatus::VERIFIED,
                 'updated_by' => $request->user()->id,
             ]);
+
+            \App\Services\AuditLogger::record(
+                action: $isOverridden ? 'ai_overridden' : 'assessment_decided',
+                entityType: 'Assessment',
+                entityId: $assessment->id,
+                incidentId: $incident->id,
+                detail: [
+                    'decision' => $validated['decision'],
+                    'final_notifiable_status' => $finalNotifiableStatus,
+                    'override_reason' => $assessment->override_reason,
+                ]
+            );
         });
 
         $statusMsg = $finalNotifiableStatus === 'NOTIFIABLE'

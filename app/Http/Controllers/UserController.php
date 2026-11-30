@@ -51,13 +51,20 @@ class UserController extends Controller
             'email.unique' => 'This email is already registered.',
         ]);
 
-        User::create([
+        $created = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'role' => $validated['role'],
             'password' => $validated['password'],
             'is_active' => true,
         ]);
+
+        \App\Services\AuditLogger::record(
+            action: 'user_created',
+            entityType: 'User',
+            entityId: $created->id,
+            detail: ['email' => $created->email, 'role' => $validated['role']]
+        );
 
         return redirect()->route('users.index')
             ->with('success', "User account for {$validated['name']} has been created.");

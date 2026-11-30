@@ -1,18 +1,18 @@
 {
-  "_AppLayout-B8mMshKF.js": {
-    "file": "assets/AppLayout-B8mMshKF.js",
+  "_AppLayout-C-4exOA0.js": {
+    "file": "assets/AppLayout-C-4exOA0.js",
     "name": "AppLayout",
     "imports": [
       "resources/js/app.js",
       "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
-      "assets/AppLayout-ipNwe_DL.css"
+      "assets/AppLayout-m5na_oYX.css"
     ]
   },
-  "_AppLayout-ipNwe_DL.css": {
-    "file": "assets/AppLayout-ipNwe_DL.css",
-    "src": "_AppLayout-ipNwe_DL.css"
+  "_AppLayout-m5na_oYX.css": {
+    "file": "assets/AppLayout-m5na_oYX.css",
+    "src": "_AppLayout-m5na_oYX.css"
   },
   "__plugin-vue_export-helper-BDNMzG2s.js": {
     "file": "assets/_plugin-vue_export-helper-BDNMzG2s.js",
@@ -27,8 +27,22 @@
     "src": "resources/css/app.css",
     "isEntry": true
   },
+  "resources/js/Pages/AuditLogs/Index.vue": {
+    "file": "assets/Index-Ckk5D2Ki.js",
+    "name": "Index",
+    "src": "resources/js/Pages/AuditLogs/Index.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "_AppLayout-C-4exOA0.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
+    ],
+    "css": [
+      "assets/Index-DOB2fZg8.css"
+    ]
+  },
   "resources/js/Pages/Auth/Login.vue": {
-    "file": "assets/Login-Bv99qya_.js",
+    "file": "assets/Login-BkHtzmjd.js",
     "name": "Login",
     "src": "resources/js/Pages/Auth/Login.vue",
     "isDynamicEntry": true,
@@ -41,49 +55,49 @@
     ]
   },
   "resources/js/Pages/Incidents/Create.vue": {
-    "file": "assets/Create-CJioNYos.js",
+    "file": "assets/Create-CFeKcGzp.js",
     "name": "Create",
     "src": "resources/js/Pages/Incidents/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "__plugin-vue_export-helper-BDNMzG2s.js",
-      "_AppLayout-B8mMshKF.js"
+      "_AppLayout-C-4exOA0.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
       "assets/Create-CELg__qM.css"
     ]
   },
   "resources/js/Pages/Incidents/Index.vue": {
-    "file": "assets/Index-DXyCTWtv.js",
+    "file": "assets/Index-BeCJCklY.js",
     "name": "Index",
     "src": "resources/js/Pages/Incidents/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "__plugin-vue_export-helper-BDNMzG2s.js",
-      "_AppLayout-B8mMshKF.js"
+      "_AppLayout-C-4exOA0.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
-      "assets/Index-DbI5obq_.css"
+      "assets/Index-Dol_6caU.css"
     ]
   },
   "resources/js/Pages/Incidents/Show.vue": {
-    "file": "assets/Show-BGuyV48j.js",
+    "file": "assets/Show-D7Qkfnbu.js",
     "name": "Show",
     "src": "resources/js/Pages/Incidents/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "__plugin-vue_export-helper-BDNMzG2s.js",
-      "_AppLayout-B8mMshKF.js"
+      "_AppLayout-C-4exOA0.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
       "assets/Show-Bh3E6TMj.css"
     ]
   },
   "resources/js/Pages/Reports/Print.vue": {
-    "file": "assets/Print-CZvWYT1P.js",
+    "file": "assets/Print-3kHvrjCp.js",
     "name": "Print",
     "src": "resources/js/Pages/Reports/Print.vue",
     "isDynamicEntry": true,
@@ -96,25 +110,26 @@
     ]
   },
   "resources/js/Pages/Users/Index.vue": {
-    "file": "assets/Index-CupBgs7f.js",
+    "file": "assets/Index-BxrTbnTV.js",
     "name": "Index",
     "src": "resources/js/Pages/Users/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "__plugin-vue_export-helper-BDNMzG2s.js",
-      "_AppLayout-B8mMshKF.js"
+      "_AppLayout-C-4exOA0.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
       "assets/Index-CPkY-4p2.css"
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-DOUfKDtE.js",
+    "file": "assets/app-LUWre50V.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
+      "resources/js/Pages/AuditLogs/Index.vue",
       "resources/js/Pages/Auth/Login.vue",
       "resources/js/Pages/Incidents/Create.vue",
       "resources/js/Pages/Incidents/Index.vue",
