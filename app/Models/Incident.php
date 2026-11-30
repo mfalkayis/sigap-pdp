@@ -183,4 +183,39 @@ class Incident extends Model
     {
         return $this->hasMany(AiRequestLog::class)->orderBy('occurred_at', 'desc');
     }
+
+    /**
+     * Relasi ke seluruh riwayat penugasan IT Staff (IncidentAssignment - UC-16).
+     */
+    public function assignments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(IncidentAssignment::class)->orderBy('assigned_at', 'desc');
+    }
+
+    /**
+     * Relasi khusus penugasan IT Staff yang masih aktif (belum di-revoke).
+     */
+    public function activeAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(IncidentAssignment::class)->whereNull('revoked_at');
+    }
+
+    /**
+     * Memeriksa apakah pengguna berhak mengakses insiden ini (UC-16 RBAC & Assignment Rule).
+     */
+    public function isAccessibleBy(User $user): bool
+    {
+        if ($user->isDpo() || $user->isManagement()) {
+            return true;
+        }
+
+        // Untuk IT Staff: jika pernah ada record di incident_assignments, harus yang masih aktif (revoked_at === null)
+        $hasAnyAssignmentRecord = $this->assignments()->where('user_id', $user->id)->exists();
+        if ($hasAnyAssignmentRecord) {
+            return $this->activeAssignments()->where('user_id', $user->id)->exists();
+        }
+
+        // Fallback bagi IT Staff pelapor awal insiden yang belum memiliki entri assignment eksplisit
+        return $this->created_by === $user->id;
+    }
 }

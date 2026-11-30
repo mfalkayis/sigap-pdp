@@ -30,11 +30,11 @@ const triggerPrint = () => {
 
 const formatReportType = (type) => {
     switch (type) {
-        case 'PDPC_NOTIFICATION':
+        case 'PDPC':
             return 'Laporan Notifikasi Resmi Otoritas PDP (Pasal 46 Ayat 1 & 2)';
-        case 'DATA_SUBJECT_NOTIFICATION':
+        case 'INDIVIDUAL':
             return 'Pemberitahuan Tertulis Subjek Data Pribadi (Pasal 46 Ayat 1 Huruf b)';
-        case 'EXECUTIVE_SUMMARY':
+        case 'EXECUTIVE':
             return 'Ringkasan Eksekutif Dewan Direksi & Manajemen';
         default:
             return type;

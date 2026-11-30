@@ -6,7 +6,7 @@ use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReportController;
-
+use App\Http\Controllers\UserController;
 // Redirect root ke dashboard atau login
 Route::get('/', function () {
     return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
@@ -45,10 +45,19 @@ Route::middleware('auth')->group(function () {
         Route::get('/incidents/{id}/reports/{draftId}/export', [ReportController::class, 'export'])->whereNumber(['id', 'draftId'])->name('incidents.reports.export');
         Route::get('/incidents/{id}/reports/{draftId}/print', [ReportController::class, 'printView'])->whereNumber(['id', 'draftId'])->name('incidents.reports.print');
         Route::post('/incidents/{id}/submissions', [ReportController::class, 'recordSubmission'])->whereNumber('id')->name('incidents.submissions.store');
+        // Manajemen Akun Pengguna (UC-15) - Khusus DPO
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::put('/users/{id}', [UserController::class, 'update'])->whereNumber('id')->name('users.update');
+        Route::post('/users/{id}/reset-password', [UserController::class, 'resetPassword'])->whereNumber('id')->name('users.reset-password');
+        Route::post('/users/{id}/toggle-active', [UserController::class, 'toggleActive'])->whereNumber('id')->name('users.toggle-active');
 
         // Verifikasi Entri Linimasa Temuan AI oleh DPO (UC-18)
         Route::post('/incidents/{id}/timeline/{timelineId}/verify', [IncidentController::class, 'verifyTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.verify');
         Route::post('/incidents/{id}/timeline/{timelineId}/reject', [IncidentController::class, 'rejectTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.reject');
+         // Penugasan IT Staff pada Insiden (UC-16) - Khusus DPO
+        Route::post('/incidents/{id}/assignments', [IncidentController::class, 'assignStaff'])->whereNumber('id')->name('incidents.assignments.store');
+        Route::post('/incidents/{id}/assignments/{assignmentId}/revoke', [IncidentController::class, 'revokeStaff'])->whereNumber(['id', 'assignmentId'])->name('incidents.assignments.revoke');
     });
 
     // Detail Insiden, Bukti, dan Linimasa (UC-04 & UC-05) - Semua Pengguna Terautentikasi

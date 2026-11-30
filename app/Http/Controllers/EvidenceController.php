@@ -27,6 +27,10 @@ class EvidenceController extends Controller
     public function store(StoreEvidenceRequest $request, int $incidentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
+
+        if (! $incident->isAccessibleBy($request->user())) {
+            abort(403, 'You are not assigned to this incident.');
+        }
         $validated = $request->validated();
 
         $fileName = null;

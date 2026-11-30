@@ -45,6 +45,15 @@ const roleBadgeClass = computed(() => {
                         <div class="brand-desc">Personal Data Breach Notification System</div>
                     </div>
                 </Link>
+
+                <nav class="nav-links" v-if="user">
+                    <Link :href="route('incidents.index')" class="nav-item">
+                        Incidents
+                    </Link>
+                    <Link v-if="user.is_dpo" :href="route('users.index')" class="nav-item">
+                        Users
+                    </Link>
+                </nav>
             </div>
 
             <div class="user-nav" v-if="user">
@@ -95,6 +104,27 @@ const roleBadgeClass = computed(() => {
 .nav-brand {
     display: flex;
     align-items: center;
+    gap: 28px;
+}
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-left: 1px solid #E2E8F0;
+    padding-left: 20px;
+}
+.nav-item {
+    text-decoration: none;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+}
+.nav-item:hover {
+    background: #F1F5F9;
+    color: #0F172A;
 }
 .brand-link {
     display: flex;

@@ -4,34 +4,56 @@ namespace App\Http\Controllers;
 
 use App\Enums\IncidentStatus;
 use App\Enums\PersonalDataInvolvement;
-use App\Http\Requests\StoreIncidentRequest;
+use App\Enums\ReportStatus;
+use App\Enums\ReportType;
 use App\Enums\TimelineVerificationStatus;
-use App\Models\TimelineEntry;
+use App\Enums\UserRole;
+use App\Http\Requests\StoreIncidentRequest;
 use App\Models\Incident;
+use App\Models\IncidentAssignment;
+use App\Models\TimelineEntry;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
 class IncidentController extends Controller
 {
     /**
-     * Menampilkan dashboard utama dan daftar seluruh insiden (UC-13).
+     * Menampilkan dashboard utama dan daftar seluruh insiden (UC-13 & UC-16).
      */
     public function index(Request $request): InertiaResponse
     {
+        $user = $request->user();
+
+        $scopedBase = Incident::whereNull('archived_at');
+
+        // UC-16: IT Staff hanya melihat insiden yang ditugaskan aktif kepadanya
+        if ($user->isItStaff()) {
+            $scopedBase->where(function ($query) use ($user) {
+                $query->whereHas('activeAssignments', fn ($q) => $q->where('user_id', $user->id))
+                    ->orWhere(function ($fallback) use ($user) {
+                        $fallback->where('created_by', $user->id)
+                            ->whereDoesntHave('assignments', fn ($q) => $q->where('user_id', $user->id));
+                    });
+            });
+        }
+
         // Statistik Kepatuhan PDP (Stat Cards)
         $stats = [
-            'total' => Incident::whereNull('archived_at')->count(),
-            'notifiable' => Incident::where('status', IncidentStatus::NOTIFIABLE)->whereNull('archived_at')->count(),
-            'under_assessment' => Incident::where('status', IncidentStatus::UNDER_ASSESSMENT)->whereNull('archived_at')->count(),
-            'awaiting_decision' => Incident::where('status', IncidentStatus::AWAITING_MANUAL_DECISION)->whereNull('archived_at')->count(),
-            'completed' => Incident::where('status', IncidentStatus::COMPLETED)->whereNull('archived_at')->count(),
+            'total' => (clone $scopedBase)->count(),
+            'notifiable' => (clone $scopedBase)->where('status', IncidentStatus::NOTIFIABLE)->count(),
+            'under_assessment' => (clone $scopedBase)->where('status', IncidentStatus::UNDER_ASSESSMENT)->count(),
+            'awaiting_decision' => (clone $scopedBase)->where('status', IncidentStatus::AWAITING_MANUAL_DECISION)->count(),
+            'completed' => (clone $scopedBase)->where('status', IncidentStatus::COMPLETED)->count(),
         ];
 
         // Daftar Insiden Terkini
-        $incidents = Incident::with(['creator', 'confirmer'])
-            ->whereNull('archived_at')
+        $incidents = (clone $scopedBase)
+            ->with(['creator', 'confirmer'])
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
@@ -71,17 +93,29 @@ class IncidentController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
+        // Otomatis tugaskan IT Staff pelapor ke insiden yang dibuatnya (UC-03 & UC-16)
+        if ($request->user()->isItStaff()) {
+            IncidentAssignment::create([
+                'incident_id' => $incident->id,
+                'user_id' => $request->user()->id,
+                'assigned_by' => $request->user()->id,
+                'assigned_at' => now(),
+            ]);
+        }
+
         return redirect()->route('incidents.index')->with('success', "New breach incident {$incident->code} has been successfully reported.");
     }
 
     /**
-     * Menampilkan detail lengkap insiden, linimasa kronologi, berkas bukti, dan riwayat asesmen (UC-04, UC-05, UC-06).
+     * Menampilkan detail lengkap insiden, linimasa kronologi, berkas bukti, dan riwayat asesmen (UC-04, UC-05, UC-06, UC-14, UC-16).
      */
-    public function show(int $id): InertiaResponse
+    public function show(Request $request, int $id): InertiaResponse
     {
         $incident = Incident::with([
             'creator',
             'confirmer',
+            'activeAssignments.assignee',
+            'activeAssignments.assigner',
             'evidences.uploader',
             'timelineEntries.updater',
             'timelineEntries.evidence',
@@ -93,9 +127,90 @@ class IncidentController extends Controller
             'reportSubmissions.recorder',
         ])->findOrFail($id);
 
+        if (! $incident->isAccessibleBy($request->user())) {
+            abort(403, 'You are not assigned to this incident.');
+        }
+
         $dataCategories = \App\Services\AssessmentService::DATA_CATEGORIES;
 
-        return Inertia::render('Incidents/Show', compact('incident', 'dataCategories'));
+        $availableItStaff = $request->user()->isDpo()
+            ? User::where('role', UserRole::IT_STAFF)
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'email'])
+            : [];
+
+        // UC-14: Siapkan HTML Ringkasan Eksekutif yang sudah FINAL untuk role Management
+        $finalExecutiveDraft = $incident->reportDrafts
+            ->first(fn ($d) => $d->type === ReportType::EXECUTIVE && $d->status === ReportStatus::FINAL);
+
+        $executiveSummaryHtml = $finalExecutiveDraft
+            ? Str::markdown($finalExecutiveDraft->content)
+            : null;
+
+        return Inertia::render('Incidents/Show', compact(
+            'incident',
+            'dataCategories',
+            'availableItStaff',
+            'executiveSummaryHtml'
+        ));
+    }
+
+    /**
+     * Menugaskan IT Staff aktif pada insiden tertentu (UC-16).
+     */
+    public function assignStaff(Request $request, int $id): RedirectResponse
+    {
+        $incident = Incident::findOrFail($id);
+
+        $validated = $request->validate([
+            'user_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')
+                    ->where('role', UserRole::IT_STAFF->value)
+                    ->where('is_active', true),
+            ],
+        ], [
+            'user_id.exists' => 'Selected user must be an active IT Staff account.',
+        ]);
+
+        $alreadyAssigned = $incident->activeAssignments()
+            ->where('user_id', $validated['user_id'])
+            ->exists();
+
+        if ($alreadyAssigned) {
+            return redirect()->route('incidents.show', $incident->id)
+                ->with('error', 'This IT Staff member is already assigned to this incident.');
+        }
+
+        IncidentAssignment::create([
+            'incident_id' => $incident->id,
+            'user_id' => $validated['user_id'],
+            'assigned_by' => $request->user()->id,
+            'assigned_at' => now(),
+        ]);
+
+        return redirect()->route('incidents.show', $incident->id)
+            ->with('success', 'IT Staff member has been assigned to this incident.');
+    }
+
+    /**
+     * Mencabut penugasan IT Staff pada insiden (UC-16).
+     */
+    public function revokeStaff(int $id, int $assignmentId): RedirectResponse
+    {
+        $incident = Incident::findOrFail($id);
+        $assignment = IncidentAssignment::where('incident_id', $incident->id)
+            ->whereNull('revoked_at')
+            ->findOrFail($assignmentId);
+
+        $assignment->update([
+            'revoked_at' => now(),
+        ]);
+
+        return redirect()->route('incidents.show', $incident->id)
+            ->with('success', 'IT Staff assignment has been revoked immediately.');
     }
 
         /**

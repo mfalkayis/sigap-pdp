@@ -63,4 +63,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Incident::class, 'confirmed_by');
     }
+
+    public function incidentAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(IncidentAssignment::class, 'user_id');
+    }
 }

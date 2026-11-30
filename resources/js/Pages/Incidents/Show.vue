@@ -1,12 +1,15 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import IncidentHeader from '@/Components/Incidents/IncidentHeader.vue';
 import IncidentSpecs from '@/Components/Incidents/IncidentSpecs.vue';
+import StaffAssignment from '@/Components/Incidents/StaffAssignment.vue';
 import ComplianceAssessment from '@/Components/Incidents/ComplianceAssessment.vue';
 import ChronologyTimeline from '@/Components/Incidents/ChronologyTimeline.vue';
 import EvidenceSection from '@/Components/Incidents/EvidenceSection.vue';
 import ReportSection from '@/Components/Incidents/ReportSection.vue';
+import ExecutiveSummaryView from '@/Components/Incidents/ExecutiveSummaryView.vue';
 
 const props = defineProps({
     incident: {
@@ -17,7 +20,18 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    availableItStaff: {
+        type: Array,
+        default: () => [],
+    },
+    executiveSummaryHtml: {
+        type: String,
+        default: null,
+    },
 });
+
+const page = usePage();
+const isManagement = computed(() => page.props.auth?.user?.is_management);
 </script>
 
 <template>
@@ -30,11 +44,28 @@ const props = defineProps({
         <!-- Incident Master Header Card & 72h Regulatory Deadline -->
         <IncidentHeader :incident="incident" />
 
-        <!-- 2-Column Content Layout -->
-        <div class="content-grid">
-            <!-- Left Column: Specs, Compliance Assessment, Chronological Timeline -->
+        <!-- UC-14: Dedicated Clean Executive Summary Mode for Management -->
+        <div v-if="isManagement" class="content-grid">
+            <div class="left-col">
+                <ExecutiveSummaryView
+                    :incident="incident"
+                    :executive-summary-html="executiveSummaryHtml"
+                />
+            </div>
+            <div class="right-col">
+                <IncidentSpecs :incident="incident" />
+            </div>
+        </div>
+
+        <!-- Operational 2-Column Layout for DPO & Assigned IT Staff -->
+        <div v-else class="content-grid">
+            <!-- Left Column: Specs, Staff Assignment, Compliance Assessment, Chronological Timeline -->
             <div class="left-col">
                 <IncidentSpecs :incident="incident" />
+                <StaffAssignment
+                    :incident="incident"
+                    :available-it-staff="availableItStaff"
+                />
                 <ComplianceAssessment :incident="incident" :data-categories="dataCategories" />
                 <ChronologyTimeline :incident-id="incident.id" :timeline-entries="incident.timeline_entries || []" />
             </div>

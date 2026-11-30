@@ -153,7 +153,7 @@ const getPiiBadge = (involvement) => {
 
                         <tr v-if="!incidents.data || incidents.data.length === 0">
                             <td colspan="6" class="cell-empty">
-                                No breach incidents logged in the compliance registry.
+                                {{ user?.is_it_staff ? 'No incidents are assigned to you.' : 'No breach incidents logged in the compliance registry.' }}
                             </td>
                         </tr>
                     </tbody>
