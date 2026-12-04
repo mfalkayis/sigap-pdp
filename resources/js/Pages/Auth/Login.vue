@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const form = useForm({
     email: 'dpo@sigap.test',
@@ -22,6 +22,15 @@ const fillAccount = (email) => {
     <Head title="Sign In" />
 
     <div class="login-wrapper">
+        <div class="login-stack">
+            <Link :href="route('home')" class="back-home">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12" />
+                    <polyline points="12 19 5 12 12 5" />
+                </svg>
+                <span>Back to overview</span>
+            </Link>
+
         <div class="login-card">
             <div class="brand-header">
                 <div class="brand-logo-mark">SP</div>
@@ -84,6 +93,7 @@ const fillAccount = (email) => {
                 </div>
             </div>
         </div>
+        </div>
     </div>
 </template>
 
@@ -95,6 +105,23 @@ const fillAccount = (email) => {
     justify-content: center;
     background-color: #F8FAFC;
     padding: 24px;
+}
+.login-stack {
+    width: 100%;
+    max-width: 420px;
+}
+.back-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    text-decoration: none;
+    margin-bottom: 14px;
+}
+.back-home:hover {
+    color: #0F172A;
 }
 .login-card {
     background: #FFFFFF;

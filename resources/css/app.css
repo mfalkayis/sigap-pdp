@@ -9,3 +9,34 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+:root {
+    --sigap-ink: #0F172A;
+    --sigap-ink-body: #334155;
+    --sigap-ink-muted: #475569;
+    --sigap-surface: #FFFFFF;
+    --sigap-surface-subtle: #F8FAFC;
+    --sigap-surface-tint: #F1F5F9;
+    --sigap-hairline: #E2E8F0;
+    --sigap-hairline-strong: #CBD5E1;
+    --sigap-blue: #2563EB;
+    --sigap-blue-hover: #1D4ED8;
+    --sigap-blue-wash: #EFF6FF;
+    --sigap-crimson: #DC2626;
+    --sigap-crimson-wash: #FEF2F2;
+    --sigap-emerald: #047857;
+    --sigap-emerald-wash: #ECFDF5;
+    --sigap-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --sigap-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body {
+    overflow-x: clip;
+    scroll-behavior: smooth;
+}
+
+::selection {
+    background-color: var(--sigap-blue);
+    color: var(--sigap-surface);
+}
+

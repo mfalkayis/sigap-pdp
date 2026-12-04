@@ -68,6 +68,9 @@ const roleBadgeClass = computed(() => {
                     <Link v-if="user.is_dpo" :href="route('audit-logs.index')" class="nav-item">
                         Audit Logs
                     </Link>
+                    <Link :href="route('faq.index')" class="nav-item">
+                        FAQ
+                    </Link>
                 </nav>
             </div>
 

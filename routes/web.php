@@ -8,12 +8,11 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\NotificationController;
 
-// Redirect root ke dashboard atau login
-Route::get('/', function () {
-    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
-});
+// Public SaaS Landing Page, Paket Harga, & FAQ (SRS 2.6, UC-27, RF-37)
+Route::get('/', [LandingController::class, 'welcome'])->name('home');
 
 // Autentikasi Pengguna (UC-01 & UC-02)
 Route::middleware('guest')->group(function () {
@@ -70,6 +69,9 @@ Route::middleware('auth')->group(function () {
 
     // Detail Insiden, Bukti, dan Linimasa (UC-04 & UC-05) - Semua Pengguna Terautentikasi
     Route::get('/incidents/{id}', [IncidentController::class, 'show'])->whereNumber('id')->name('incidents.show');
+
+    // Halaman Panduan Hukum, Batasan AI, & FAQ (UC-27 & RF-37)
+    Route::get('/faq', [LandingController::class, 'faq'])->name('faq.index');
 });
 
 
