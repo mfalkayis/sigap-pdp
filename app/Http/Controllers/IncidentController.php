@@ -6,6 +6,7 @@ use App\Enums\IncidentStatus;
 use App\Enums\PersonalDataInvolvement;
 use App\Enums\ReportStatus;
 use App\Enums\ReportType;
+use App\Enums\TimelineOrigin;
 use App\Enums\TimelineVerificationStatus;
 use App\Enums\UserRole;
 use App\Http\Requests\StoreIncidentRequest;
@@ -306,6 +307,177 @@ class IncidentController extends Controller
 
         return redirect()->route('incidents.show', $incident->id)
             ->with('success', 'Timeline entry has been marked as rejected by DPO.');
+    }
+
+    /**
+     * Mengubah detail insiden (sistem terdampak, deskripsi, estimasi, dan penanda PII oleh DPO - UC-17).
+     */
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $incident = Incident::findOrFail($id);
+        $user = $request->user();
+
+        if (! $incident->isAccessibleBy($user)) {
+            abort(403, 'You are not assigned to this incident.');
+        }
+
+        if (in_array($incident->status, [IncidentStatus::COMPLETED, IncidentStatus::NOT_NOTIFIABLE], true)) {
+            abort(403, 'Incident is closed or marked Not Notifiable and is read-only.');
+        }
+
+        $rules = [
+            'affected_system' => ['required', 'string', 'max:200'],
+            'description' => ['required', 'string'],
+            'estimated_affected' => ['nullable', 'integer', 'min:0'],
+        ];
+
+        if ($user->isDpo()) {
+            $rules['involves_personal_data'] = ['nullable', Rule::in(['YES', 'NO', 'UNSURE'])];
+        }
+
+        $validated = $request->validate($rules, [
+            'estimated_affected.integer' => 'Enter a whole number of 0 or more.',
+            'estimated_affected.min' => 'Enter a whole number of 0 or more.',
+        ]);
+
+        $newPii = ($user->isDpo() && ! empty($validated['involves_personal_data']))
+            ? $validated['involves_personal_data']
+            : $incident->involves_personal_data->value;
+
+        // SRS Bab 2.6 Poin 1: Mengubah penanda data pribadi dari NO ke YES/UNSURE dihitung sebagai insiden aktif baru
+        if (
+            $incident->status === IncidentStatus::LOGGED_NO_PERSONAL_DATA
+            && $newPii !== 'NO'
+            && ! app(\App\Services\SubscriptionService::class)->canCreateActiveIncident()
+        ) {
+            return redirect()->route('incidents.show', $incident->id)
+                ->with('error', 'Active incident quota reached. Upgrade to Premium to convert this log into an active PII investigation.');
+        }
+
+        $oldValues = [
+            'affected_system' => $incident->affected_system,
+            'description' => $incident->description,
+            'estimated_affected' => $incident->estimated_affected,
+            'involves_personal_data' => $incident->involves_personal_data->value,
+        ];
+
+        $updatePayload = [
+            'affected_system' => $validated['affected_system'],
+            'description' => $validated['description'],
+            'estimated_affected' => $validated['estimated_affected'] ?? null,
+            'involves_personal_data' => $newPii,
+        ];
+
+        if ($incident->status === IncidentStatus::LOGGED_NO_PERSONAL_DATA && $newPii !== 'NO') {
+            $updatePayload['status'] = IncidentStatus::UNDER_ASSESSMENT;
+        }
+
+        $incident->update($updatePayload);
+
+        \App\Services\AuditLogger::record(
+            action: 'incident_updated',
+            entityType: 'Incident',
+            entityId: $incident->id,
+            incidentId: $incident->id,
+            detail: ['old' => $oldValues, 'new' => $updatePayload]
+        );
+
+        return redirect()->route('incidents.show', $incident->id)
+            ->with('success', 'Incident details have been updated.');
+    }
+
+    /**
+     * Menambahkan entri linimasa secara manual oleh DPO atau IT Staff yang ditugaskan (UC-18).
+     */
+    public function storeTimeline(Request $request, int $id): RedirectResponse
+    {
+        $incident = Incident::findOrFail($id);
+        $user = $request->user();
+
+        if (! $incident->isAccessibleBy($user)) {
+            abort(403, 'You are not assigned to this incident.');
+        }
+
+        if (in_array($incident->status, [IncidentStatus::COMPLETED, IncidentStatus::NOT_NOTIFIABLE], true)) {
+            abort(403, 'Timeline is read-only for closed incidents.');
+        }
+
+        $validated = $request->validate([
+            'event_time' => ['required', 'date'],
+            'description' => ['required', 'string', 'max:1000'],
+            'source' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $entry = TimelineEntry::create([
+            'incident_id' => $incident->id,
+            'event_time' => $validated['event_time'],
+            'description' => $validated['description'],
+            'source' => $validated['source'] ?: 'Manual Investigation Note',
+            'origin' => TimelineOrigin::MANUAL,
+            'verification_status' => TimelineVerificationStatus::VERIFIED,
+            'updated_by' => $user->id,
+        ]);
+
+        \App\Services\AuditLogger::record(
+            action: 'timeline_entry_added',
+            entityType: 'TimelineEntry',
+            entityId: $entry->id,
+            incidentId: $incident->id,
+            detail: ['event_time' => $entry->event_time?->toISOString(), 'description' => $entry->description]
+        );
+
+        return redirect()->route('incidents.show', $incident->id)
+            ->with('success', 'Manual timeline entry has been added.');
+    }
+
+    /**
+     * Mengubah entri linimasa yang sudah ada & mengurutkan ulang menurut waktu kejadian (UC-18).
+     */
+    public function updateTimeline(Request $request, int $id, int $timelineId): RedirectResponse
+    {
+        $incident = Incident::findOrFail($id);
+        $user = $request->user();
+
+        if (! $incident->isAccessibleBy($user)) {
+            abort(403, 'You are not assigned to this incident.');
+        }
+
+        if (in_array($incident->status, [IncidentStatus::COMPLETED, IncidentStatus::NOT_NOTIFIABLE], true)) {
+            abort(403, 'Timeline is read-only for closed incidents.');
+        }
+
+        $entry = TimelineEntry::where('incident_id', $incident->id)->findOrFail($timelineId);
+
+        $validated = $request->validate([
+            'event_time' => ['required', 'date'],
+            'description' => ['required', 'string', 'max:1000'],
+            'source' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $oldValues = [
+            'event_time' => $entry->event_time?->toISOString(),
+            'description' => $entry->description,
+            'source' => $entry->source,
+        ];
+
+        $entry->update([
+            'event_time' => $validated['event_time'],
+            'description' => $validated['description'],
+            'source' => $validated['source'] ?: $entry->source,
+            'verification_status' => $user->isDpo() ? TimelineVerificationStatus::VERIFIED : $entry->verification_status,
+            'updated_by' => $user->id,
+        ]);
+
+        \App\Services\AuditLogger::record(
+            action: 'timeline_entry_updated',
+            entityType: 'TimelineEntry',
+            entityId: $entry->id,
+            incidentId: $incident->id,
+            detail: ['old' => $oldValues, 'new' => $validated]
+        );
+
+        return redirect()->route('incidents.show', $incident->id)
+            ->with('success', 'Timeline entry has been updated.');
     }
 }
 

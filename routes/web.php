@@ -32,11 +32,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [IncidentController::class, 'index'])->name('dashboard');
     Route::get('/incidents', [IncidentController::class, 'index'])->name('incidents.index');
 
-    // Pelaporan Insiden & Unggah Bukti (UC-03 & UC-04) - Khusus DPO & IT Staff
+    // Pelaporan Insiden, Ubah Detail, Timeline Manual, & Unggah Bukti (UC-03, UC-04, UC-17, UC-18) - Khusus DPO & IT Staff
     Route::middleware('role:DPO,IT_STAFF')->group(function () {
         Route::get('/incidents/create', [IncidentController::class, 'create'])->name('incidents.create');
         Route::post('/incidents', [IncidentController::class, 'store'])->name('incidents.store');
+        Route::put('/incidents/{id}', [IncidentController::class, 'update'])->whereNumber('id')->name('incidents.update');
         Route::post('/incidents/{id}/evidence', [EvidenceController::class, 'store'])->whereNumber('id')->name('incidents.evidence.store');
+        Route::post('/incidents/{id}/timeline', [IncidentController::class, 'storeTimeline'])->whereNumber('id')->name('incidents.timeline.store');
+        Route::put('/incidents/{id}/timeline/{timelineId}', [IncidentController::class, 'updateTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.update');
     });
 
     // Notifikasi Peringatan In-App (UC-19 & UC-26)

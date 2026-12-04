@@ -1,11 +1,15 @@
 <script setup>
-import { computed } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
     incidentId: {
         type: Number,
         required: true,
+    },
+    incidentStatus: {
+        type: String,
+        default: 'UNDER_ASSESSMENT',
     },
     timelineEntries: {
         type: Array,
@@ -16,6 +20,50 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const isDpo = computed(() => user.value?.is_dpo);
+const isReadOnly = computed(() => ['COMPLETED', 'NOT_NOTIFIABLE'].includes(props.incidentStatus));
+const canManageTimeline = computed(() => !isReadOnly.value && Boolean(user.value?.is_dpo || user.value?.is_it_staff));
+
+const showAddForm = ref(false);
+const editingEntryId = ref(null);
+
+const addForm = useForm({
+    event_time: new Date().toISOString().slice(0, 16),
+    source: 'Manual Investigation Note',
+    description: '',
+});
+
+const editForm = useForm({
+    event_time: '',
+    source: '',
+    description: '',
+});
+
+const submitAdd = () => {
+    addForm.post(route('incidents.timeline.store', props.incidentId), {
+        preserveScroll: true,
+        onSuccess: () => {
+            showAddForm.value = false;
+            addForm.description = '';
+        },
+    });
+};
+
+const startEdit = (entry) => {
+    editingEntryId.value = entry.id;
+    editForm.event_time = entry.event_time ? new Date(entry.event_time).toISOString().slice(0, 16) : '';
+    editForm.source = entry.source || '';
+    editForm.description = entry.description || '';
+    editForm.clearErrors();
+};
+
+const submitEdit = (entryId) => {
+    editForm.put(route('incidents.timeline.update', { id: props.incidentId, timelineId: entryId }), {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingEntryId.value = null;
+        },
+    });
+};
 
 const formatDateTime = (dateStr) => {
     if (!dateStr) return '-';
@@ -49,9 +97,41 @@ const rejectEntry = (entryId) => {
     <div class="panel-card">
         <div class="panel-header">
             <h2 class="panel-title">Incident Chronology & Investigation Timeline</h2>
-            <span class="panel-badge">{{ timelineEntries.length }} Entries</span>
+            <div class="header-right-group">
+                <span class="panel-badge">{{ timelineEntries.length }} Entries</span>
+                <button
+                    v-if="canManageTimeline"
+                    type="button"
+                    class="btn-add-entry"
+                    @click="showAddForm = !showAddForm"
+                >
+                    {{ showAddForm ? 'Cancel' : '+ Add Entry' }}
+                </button>
+            </div>
         </div>
         <div class="panel-body">
+            <!-- Form Tambah Entri Manual (UC-18) -->
+            <form v-if="showAddForm && canManageTimeline" class="manual-entry-form" @submit.prevent="submitAdd">
+                <div class="form-row-two">
+                    <div>
+                        <label class="mini-label">Event Time</label>
+                        <input v-model="addForm.event_time" type="datetime-local" required />
+                        <div v-if="addForm.errors.event_time" class="mini-err">{{ addForm.errors.event_time }}</div>
+                    </div>
+                    <div>
+                        <label class="mini-label">Source Reference</label>
+                        <input v-model="addForm.source" type="text" placeholder="e.g. SIEM Console / SOC Ticket" />
+                    </div>
+                </div>
+                <div>
+                    <label class="mini-label">Milestone Description</label>
+                    <textarea v-model="addForm.description" rows="2" required placeholder="Describe the chronological event..."></textarea>
+                    <div v-if="addForm.errors.description" class="mini-err">{{ addForm.errors.description }}</div>
+                </div>
+                <div class="form-actions-right">
+                    <button type="submit" class="btn-save-mini" :disabled="addForm.processing">Save Entry</button>
+                </div>
+            </form>
             <div v-if="timelineEntries.length === 0" class="empty-placeholder">
                 No timeline entries recorded. Upload evidence or logs to populate chronological milestones.
             </div>
@@ -75,9 +155,17 @@ const rejectEntry = (entryId) => {
                                     Pending Review
                                 </span>
 
-                                <!-- Tombol Aksi Verifikasi DPO (Human-in-the-Loop UC-18) -->
-                                <div v-if="isDpo && entry.verification_status !== 'VERIFIED'" class="verify-actions">
+                                <!-- Tombol Edit & Verifikasi DPO (Human-in-the-Loop UC-18) -->
+                                <div v-if="canManageTimeline" class="verify-actions">
                                     <button
+                                        type="button"
+                                        class="btn-action-edit"
+                                        @click="startEdit(entry)"
+                                    >
+                                        Edit
+                                    </button>
+                                    <button
+                                        v-if="isDpo && entry.verification_status !== 'VERIFIED'"
                                         type="button"
                                         class="btn-action-verify"
                                         @click="verifyEntry(entry.id)"
@@ -86,7 +174,7 @@ const rejectEntry = (entryId) => {
                                         ✓ Verify
                                     </button>
                                     <button
-                                        v-if="entry.verification_status !== 'REJECTED'"
+                                        v-if="isDpo && entry.verification_status !== 'VERIFIED' && entry.verification_status !== 'REJECTED'"
                                         type="button"
                                         class="btn-action-reject"
                                         @click="rejectEntry(entry.id)"
@@ -98,7 +186,20 @@ const rejectEntry = (entryId) => {
                             </div>
                         </div>
 
-                        <p class="timeline-desc">{{ entry.description }}</p>
+                        <!-- Inline Edit Form (UC-18) -->
+                        <form v-if="editingEntryId === entry.id" class="inline-edit-entry" @submit.prevent="submitEdit(entry.id)">
+                            <div class="form-row-two">
+                                <input v-model="editForm.event_time" type="datetime-local" required />
+                                <input v-model="editForm.source" type="text" placeholder="Source" />
+                            </div>
+                            <textarea v-model="editForm.description" rows="2" required></textarea>
+                            <div class="form-actions-right">
+                                <button type="button" class="btn-action-edit" @click="editingEntryId = null">Cancel</button>
+                                <button type="submit" class="btn-save-mini" :disabled="editForm.processing">Update</button>
+                            </div>
+                        </form>
+
+                        <p v-else class="timeline-desc">{{ entry.description }}</p>
 
                         <div class="timeline-footer">
                             <span>Source: <strong>{{ entry.source || 'Direct Report' }}</strong></span>
@@ -283,5 +384,87 @@ const rejectEntry = (entryId) => {
     color: #64748B;
     border-top: 1px dashed #E2E8F0;
     padding-top: 6px;
+}
+.header-right-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.btn-add-entry {
+    background: #0F172A;
+    color: #FFFFFF;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn-action-edit {
+    background: #FFFFFF;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.manual-entry-form,
+.inline-edit-entry {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.inline-edit-entry {
+    background: #FFFFFF;
+    margin-bottom: 8px;
+}
+.form-row-two {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+.mini-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 3px;
+}
+.manual-entry-form input,
+.manual-entry-form textarea,
+.inline-edit-entry input,
+.inline-edit-entry textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    font-size: 12px;
+}
+.mini-err {
+    color: #DC2626;
+    font-size: 11px;
+}
+.form-actions-right {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+.btn-save-mini {
+    background: #2563EB;
+    color: #FFFFFF;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
 }
 </style>

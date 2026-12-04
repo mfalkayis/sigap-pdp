@@ -65,8 +65,13 @@ class AssessmentController extends Controller
             'updated_by' => $request->user()->id,
         ]);
 
+        $wasDecided = in_array($incident->status, [IncidentStatus::NOTIFIABLE, IncidentStatus::NOT_NOTIFIABLE], true);
+        $successMsg = $wasDecided
+            ? 'Confirmed affected individuals count recorded. Assessment may need to be re-run.'
+            : 'Confirmed affected individuals count has been successfully recorded.';
+
         return redirect()->route('incidents.show', $incident->id)
-            ->with('success', 'Confirmed affected individuals count has been successfully recorded.');
+            ->with('success', $successMsg);
     }
 
     /**

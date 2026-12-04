@@ -67,7 +67,11 @@ const isManagement = computed(() => page.props.auth?.user?.is_management);
                     :available-it-staff="availableItStaff"
                 />
                 <ComplianceAssessment :incident="incident" :data-categories="dataCategories" />
-                <ChronologyTimeline :incident-id="incident.id" :timeline-entries="incident.timeline_entries || []" />
+                <ChronologyTimeline
+                    :incident-id="incident.id"
+                    :incident-status="incident.status"
+                    :timeline-entries="incident.timeline_entries || []"
+                />
             </div>
 
             <!-- Right Column: Compliance Reports, Evidence Upload Form & Repository -->
