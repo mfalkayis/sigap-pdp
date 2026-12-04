@@ -11,6 +11,7 @@ class AuditLog extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'organization_id',
         'occurred_at',
         'actor_id',
         'action',
@@ -37,6 +38,11 @@ class AuditLog extends Model
         static::deleting(function () {
             throw new LogicException('Audit logs are immutable and append-only.');
         });
+    }
+
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
     }
 
     public function actor(): BelongsTo

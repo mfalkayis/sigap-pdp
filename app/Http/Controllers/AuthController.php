@@ -2,12 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SubscriptionPlan;
+use App\Enums\UserRole;
+use App\Mail\VerifyEmailCodeMail;
+use App\Models\Organization;
+use App\Models\Subscription;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -20,7 +30,9 @@ class AuthController extends Controller
      */
     public function showLoginForm(): InertiaResponse
     {
-        return Inertia::render('Auth/Login');
+        return Inertia::render('Auth/Login', [
+            'googleEnabled' => filled(config('services.google.client_id')) && filled(config('services.google.client_secret')),
+        ]);
     }
 
     /**
@@ -28,43 +40,219 @@ class AuthController extends Controller
      */
     public function showRegisterForm(): InertiaResponse
     {
-        return Inertia::render('Auth/Register');
+        return Inertia::render('Auth/Register', [
+            'googleEnabled' => filled(config('services.google.client_id')) && filled(config('services.google.client_secret')),
+        ]);
     }
 
     /**
-     * Memproses pendaftaran akun DPO baru menggunakan email asli.
+     * Memproses pendaftaran akun DPO baru menggunakan email asli & membuat Organization terisolasi.
      */
     public function register(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
+            'organization_name' => ['nullable', 'string', 'max:150'],
             'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
             'email.unique' => 'This email is already registered.',
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'role' => \App\Enums\UserRole::DPO,
-            'is_active' => true,
-        ]);
+        $orgName = trim((string) ($validated['organization_name'] ?? ''));
+        if ($orgName === '') {
+            $orgName = "{$validated['name']}'s Workspace";
+        }
 
-        \App\Services\AuditLogger::record(
-            action: 'user_registered',
-            entityType: 'User',
-            entityId: $user->id,
-            detail: ['email' => $user->email, 'role' => $user->role->value],
-            actorId: $user->id
-        );
+        $user = DB::transaction(function () use ($validated, $orgName) {
+            $organization = Organization::create([
+                'name' => $orgName,
+            ]);
+
+            $createdUser = User::create([
+                'organization_id' => $organization->id,
+                'name' => $validated['name'],
+                'email' => Str::lower($validated['email']),
+                'email_verified_at' => null,
+                'password' => $validated['password'],
+                'role' => UserRole::DPO,
+                'is_active' => true,
+            ]);
+
+            Subscription::create([
+                'organization_id' => $organization->id,
+                'user_id' => $createdUser->id,
+                'plan' => SubscriptionPlan::FREE,
+            ]);
+
+            AuditLogger::record(
+                action: 'user_registered',
+                entityType: 'User',
+                entityId: $createdUser->id,
+                detail: [
+                    'email' => $createdUser->email,
+                    'role' => $createdUser->role->value,
+                    'organization' => $organization->name,
+                ],
+                actorId: $createdUser->id,
+                organizationId: $organization->id
+            );
+
+            return $createdUser;
+        });
+
+        $this->issueAndSendVerificationEmail($user);
 
         Auth::login($user);
         $request->session()->regenerate();
 
+        return redirect()->route('verification.notice')
+            ->with('success', "Verification code and link have been sent to {$user->email}. Please verify your email to continue.");
+    }
+
+    /**
+     * Menampilkan halaman verifikasi email (kode 6 digit atau link).
+     */
+    public function showVerifyEmail(Request $request): InertiaResponse|RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        return Inertia::render('Auth/VerifyEmail', [
+            'email' => $user->email,
+        ]);
+    }
+
+    /**
+     * Memverifikasi email menggunakan kode 6 digit yang dikirim ke inbox.
+     */
+    public function verifyEmailCode(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        $validated = $request->validate([
+            'code' => ['required', 'digits:6'],
+        ]);
+
+        if (
+            ! $user->email_verification_code
+            || ! $user->email_verification_expires_at
+            || $user->email_verification_expires_at->isPast()
+        ) {
+            throw ValidationException::withMessages([
+                'code' => 'Verification code has expired. Please request a new code.',
+            ]);
+        }
+
+        if (! Hash::check($validated['code'], $user->email_verification_code)) {
+            throw ValidationException::withMessages([
+                'code' => 'Invalid verification code. Please check your email and try again.',
+            ]);
+        }
+
+        $user->update([
+            'email_verified_at' => now(),
+            'email_verification_code' => null,
+            'email_verification_expires_at' => null,
+        ]);
+
+        AuditLogger::record(
+            action: 'email_verified',
+            entityType: 'User',
+            entityId: $user->id,
+            detail: ['method' => 'code', 'email' => $user->email],
+            actorId: $user->id,
+            organizationId: $user->organization_id
+        );
+
         return redirect()->route('dashboard')
-            ->with('success', "Welcome to SiGAP-PDP, {$user->name}. Your DPO workspace is ready.");
+            ->with('success', "Email verified. Welcome to SiGAP-PDP, {$user->name}!");
+    }
+
+    /**
+     * Memverifikasi email melalui signed URL sekali klik dari email.
+     */
+    public function verifyEmailLink(Request $request, int $id, string $hash): RedirectResponse
+    {
+        $user = User::findOrFail($id);
+
+        if (! hash_equals(sha1($user->email), $hash)) {
+            abort(403, 'Invalid verification link.');
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            $user->update([
+                'email_verified_at' => now(),
+                'email_verification_code' => null,
+                'email_verification_expires_at' => null,
+            ]);
+
+            AuditLogger::record(
+                action: 'email_verified',
+                entityType: 'User',
+                entityId: $user->id,
+                detail: ['method' => 'link', 'email' => $user->email],
+                actorId: $user->id,
+                organizationId: $user->organization_id
+            );
+        }
+
+        if (Auth::check() && Auth::id() === $user->id) {
+            return redirect()->route('dashboard')
+                ->with('success', "Email verified. Welcome to SiGAP-PDP, {$user->name}!");
+        }
+
+        return redirect()->route('login')
+            ->with('success', 'Email verified successfully. Please sign in to continue.');
+    }
+
+    /**
+     * Mengirim ulang kode & link verifikasi email.
+     */
+    public function resendVerificationEmail(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        $this->issueAndSendVerificationEmail($user);
+
+        return redirect()->route('verification.notice')
+            ->with('success', "A fresh verification code and link have been sent to {$user->email}.");
+    }
+
+    /**
+     * Membuat kode 6 digit baru, menyimpan hash-nya, dan mengirim VerifyEmailCodeMail.
+     */
+    protected function issueAndSendVerificationEmail(User $user): void
+    {
+        $plainCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+        $user->update([
+            'email_verification_code' => Hash::make($plainCode),
+            'email_verification_expires_at' => now()->addMinutes(15),
+        ]);
+
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify.link',
+            now()->addMinutes(15),
+            [
+                'id' => $user->id,
+                'hash' => sha1($user->email),
+            ]
+        );
+
+        try {
+            Mail::to($user->email)->send(new VerifyEmailCodeMail($user, $plainCode, $verificationUrl));
+        } catch (\Throwable $e) {
+            Log::warning("Failed sending verification email to {$user->email}: {$e->getMessage()}");
+        }
     }
 
     /**

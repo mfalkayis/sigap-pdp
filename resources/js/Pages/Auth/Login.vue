@@ -1,5 +1,17 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+
+defineProps({
+    googleEnabled: {
+        type: Boolean,
+        default: false,
+    },
+});
+
+const page = usePage();
+const flashSuccess = computed(() => page.props.flash?.success);
+const flashError = computed(() => page.props.flash?.error);
 
 const form = useForm({
     email: 'dpo@sigap.test',
@@ -38,12 +50,30 @@ const fillAccount = (email) => {
                 <p class="brand-subtitle">Personal Data Breach Notification & Compliance Platform</p>
             </div>
 
-            <!-- Error Alerts -->
+            <!-- Flash & Error Alerts -->
+            <div v-if="flashSuccess" class="alert-success">
+                {{ flashSuccess }}
+            </div>
+            <div v-if="flashError" class="alert-error">
+                {{ flashError }}
+            </div>
             <div v-if="Object.keys(form.errors).length > 0" class="alert-error">
                 <div v-for="(error, key) in form.errors" :key="key">
                     &bull; {{ error }}
                 </div>
             </div>
+
+            <a :href="route('auth.google.redirect', { intent: 'login' })" class="btn-google">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                    <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"/>
+                    <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+                    <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                </svg>
+                <span>Sign in with Google</span>
+            </a>
+
+            <div class="auth-divider"><span>or sign in with email</span></div>
 
             <form @submit.prevent="submit">
                 <div class="form-group">
@@ -209,6 +239,52 @@ const fillAccount = (email) => {
 .btn-submit:disabled {
     opacity: 0.7;
     cursor: not-allowed;
+}
+.btn-google {
+    width: 100%;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    color: #0F172A;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.btn-google:hover {
+    background: #F8FAFC;
+    border-color: #94A3B8;
+}
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    font-size: 11.5px;
+    color: #94A3B8;
+}
+.auth-divider::before,
+.auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #E2E8F0;
+}
+.alert-success {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #059669;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 18px;
+    line-height: 1.5;
 }
 .alert-error {
     background: #FEF2F2;

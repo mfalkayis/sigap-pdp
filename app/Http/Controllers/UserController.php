@@ -15,9 +15,13 @@ class UserController extends Controller
     /**
      * Menampilkan daftar seluruh akun pengguna khusus DPO (UC-15).
      */
-    public function index(): InertiaResponse
+    public function index(Request $request): InertiaResponse
     {
-        $users = User::orderBy('role')->orderBy('name')->get()->map(fn (User $u) => [
+        $users = User::where('organization_id', $request->user()->organization_id)
+            ->orderBy('role')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (User $u) => [
             'id' => $u->id,
             'name' => $u->name,
             'email' => $u->email,
@@ -52,7 +56,7 @@ class UserController extends Controller
         ]);
 
         $subService = app(\App\Services\SubscriptionService::class);
-        if (! $subService->canActivateOrCreateUser()) {
+        if (! $subService->canActivateOrCreateUser($request->user())) {
             $usage = $subService->usageSummary($request->user());
             \App\Services\AuditLogger::record(
                 action: 'quota_blocked',
@@ -65,8 +69,10 @@ class UserController extends Controller
         }
 
         $created = User::create([
+            'organization_id' => $request->user()->organization_id,
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'email_verified_at' => now(),
             'role' => $validated['role'],
             'password' => $validated['password'],
             'is_active' => true,
@@ -88,16 +94,20 @@ class UserController extends Controller
      */
     public function update(Request $request, int $id): RedirectResponse
     {
-        $target = User::findOrFail($id);
+        $orgId = $request->user()->organization_id;
+        $target = User::where('organization_id', $orgId)->findOrFail($id);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'role' => ['required', Rule::enum(UserRole::class)],
         ]);
 
-        // Proteksi SRS UC-15: minimal harus ada 1 DPO aktif
+        // Proteksi SRS UC-15: minimal harus ada 1 DPO aktif per organisasi
         if ($target->isDpo() && $target->is_active && $validated['role'] !== UserRole::DPO->value) {
-            $activeDpoCount = User::where('role', UserRole::DPO)->where('is_active', true)->count();
+            $activeDpoCount = User::where('organization_id', $orgId)
+                ->where('role', UserRole::DPO)
+                ->where('is_active', true)
+                ->count();
             if ($activeDpoCount <= 1) {
                 return redirect()->route('users.index')
                     ->with('error', 'At least one active DPO is required.');
@@ -115,7 +125,7 @@ class UserController extends Controller
      */
     public function resetPassword(Request $request, int $id): RedirectResponse
     {
-        $target = User::findOrFail($id);
+        $target = User::where('organization_id', $request->user()->organization_id)->findOrFail($id);
 
         $validated = $request->validate([
             'password' => ['required', 'string', 'min:8'],
@@ -134,12 +144,16 @@ class UserController extends Controller
     /**
      * Menonaktifkan atau mengaktifkan kembali akun pengguna (UC-15).
      */
-    public function toggleActive(int $id): RedirectResponse
+    public function toggleActive(Request $request, int $id): RedirectResponse
     {
-        $target = User::findOrFail($id);
+        $orgId = $request->user()->organization_id;
+        $target = User::where('organization_id', $orgId)->findOrFail($id);
 
         if ($target->isDpo() && $target->is_active) {
-            $activeDpoCount = User::where('role', UserRole::DPO)->where('is_active', true)->count();
+            $activeDpoCount = User::where('organization_id', $orgId)
+                ->where('role', UserRole::DPO)
+                ->where('is_active', true)
+                ->count();
             if ($activeDpoCount <= 1) {
                 return redirect()->route('users.index')
                     ->with('error', 'At least one active DPO is required.');
@@ -148,8 +162,8 @@ class UserController extends Controller
 
         if (! $target->is_active) {
             $subService = app(\App\Services\SubscriptionService::class);
-            if (! $subService->canActivateOrCreateUser()) {
-                $usage = $subService->usageSummary();
+            if (! $subService->canActivateOrCreateUser($request->user())) {
+                $usage = $subService->usageSummary($request->user());
                 \App\Services\AuditLogger::record(
                     action: 'quota_blocked',
                     entityType: 'User',

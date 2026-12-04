@@ -1,8 +1,20 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+
+defineProps({
+    googleEnabled: {
+        type: Boolean,
+        default: false,
+    },
+});
+
+const page = usePage();
+const flashError = computed(() => page.props.flash?.error);
 
 const form = useForm({
     name: '',
+    organization_name: '',
     email: '',
     password: '',
     password_confirmation: '',
@@ -35,11 +47,26 @@ const submit = () => {
                     <p class="brand-subtitle">Register with your official email to receive deadline alerts</p>
                 </div>
 
+                <div v-if="flashError" class="alert-error">
+                    {{ flashError }}
+                </div>
                 <div v-if="Object.keys(form.errors).length > 0" class="alert-error">
                     <div v-for="(error, key) in form.errors" :key="key">
                         &bull; {{ error }}
                     </div>
                 </div>
+
+                <a :href="route('auth.google.redirect', { intent: 'register' })" class="btn-google">
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                        <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"/>
+                        <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+                        <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                    </svg>
+                    <span>Sign up with Google</span>
+                </a>
+
+                <div class="auth-divider"><span>or register with email</span></div>
 
                 <form @submit.prevent="submit">
                     <div class="form-group">
@@ -52,6 +79,17 @@ const submit = () => {
                             required
                             autofocus
                             placeholder="e.g. Muhammad Farel Alkayis"
+                        />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="organization_name">Organization / Company Name <span class="label-opt">(optional)</span></label>
+                        <input
+                            id="organization_name"
+                            v-model="form.organization_name"
+                            type="text"
+                            class="form-input"
+                            placeholder="e.g. PT Nusantara Data"
                         />
                     </div>
 
@@ -208,6 +246,47 @@ const submit = () => {
 }
 .btn-submit:hover:not(:disabled) {
     background: var(--sigap-blue);
+}
+.btn-google {
+    width: 100%;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--sigap-surface);
+    border: 1px solid var(--sigap-hairline-strong);
+    border-radius: 6px;
+    color: var(--sigap-ink);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.btn-google:hover {
+    background: var(--sigap-surface-subtle);
+    border-color: var(--sigap-ink-muted);
+}
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    font-size: 11.5px;
+    color: var(--sigap-ink-muted);
+}
+.auth-divider::before,
+.auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--sigap-hairline);
+}
+.label-opt {
+    font-weight: 500;
+    color: var(--sigap-ink-muted);
+    font-size: 11.5px;
 }
 .alert-error {
     background: var(--sigap-crimson-wash);

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\NotificationType;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
+use App\Mail\SubscriptionReminderMail;
 use App\Models\Subscription;
 use App\Models\SystemNotification;
 use App\Models\User;
@@ -17,13 +18,14 @@ class CheckSubscriptionsCommand extends Command
 {
     protected $signature = 'sigap:check-subscriptions';
 
-    protected $description = 'Send 7d, 3d, and 1d Premium expiry reminders and revert expired subscriptions to Free (UC-26)';
+    protected $description = 'Send 7d, 3d, and 1d Premium expiry reminders and revert expired subscriptions to Free per organization (UC-26)';
 
     public function handle(): int
     {
-        $activeDpos = User::where('role', UserRole::DPO)
+        $activeDposByOrg = User::where('role', UserRole::DPO)
             ->where('is_active', true)
-            ->get();
+            ->get()
+            ->groupBy('organization_id');
 
         $subscriptions = Subscription::where('plan', SubscriptionPlan::PREMIUM)
             ->whereNotNull('ends_at')
@@ -38,7 +40,8 @@ class CheckSubscriptionsCommand extends Command
                     entityType: 'Subscription',
                     entityId: $sub->id,
                     detail: ['reverted_to' => 'FREE', 'expired_at' => $sub->ends_at->toISOString()],
-                    actorId: $sub->user_id
+                    actorId: $sub->user_id,
+                    organizationId: $sub->organization_id
                 );
 
                 continue;
@@ -57,7 +60,9 @@ class CheckSubscriptionsCommand extends Command
                 continue;
             }
 
-            foreach ($activeDpos as $dpo) {
+            $orgDpos = $activeDposByOrg->get($sub->organization_id, collect());
+
+            foreach ($orgDpos as $dpo) {
                 // Jika diperpanjang di masa depan, hapus pengingat lama yang sudah lewat agar mengikuti ends_at baru (UC-26)
                 $existing = SystemNotification::where('user_id', $dpo->id)
                     ->whereNull('incident_id')
@@ -89,12 +94,7 @@ class CheckSubscriptionsCommand extends Command
     {
         for ($attempt = 1; $attempt <= 3; $attempt++) {
             try {
-                Mail::raw(
-                    "[SiGAP-PDP Billing] {$type->label()}. Active until: {$sub->ends_at?->toDateTimeString()}",
-                    function ($message) use ($dpo, $type) {
-                        $message->to($dpo->email)->subject("[SiGAP-PDP] {$type->label()}");
-                    }
-                );
+                Mail::to($dpo->email)->send(new SubscriptionReminderMail($dpo, $type, $sub));
                 return;
             } catch (\Throwable $e) {
                 Log::warning("UC-26 email attempt {$attempt}/3 failed for {$dpo->email}: {$e->getMessage()}");

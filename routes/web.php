@@ -3,6 +3,7 @@
 use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\IncidentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReportController;
@@ -23,13 +24,33 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
     Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:5,1')
+        ->name('register.post');
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 });
 
-// Area Terproteksi (Login Diperlukan)
+// Link Verifikasi Email Sekali Klik (Signed URL)
+Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmailLink'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->whereNumber('id')
+    ->name('verification.verify.link');
+
+// Area Autentikasi Dasar (Logout & Verifikasi Email)
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/email/verify', [AuthController::class, 'showVerifyEmail'])->name('verification.notice');
+    Route::post('/email/verify/code', [AuthController::class, 'verifyEmailCode'])
+        ->middleware('throttle:6,1')
+        ->name('verification.verify.code');
+    Route::post('/email/verify/resend', [AuthController::class, 'resendVerificationEmail'])
+        ->middleware('throttle:3,1')
+        ->name('verification.resend');
+});
 
+// Area Terproteksi (Login & Email Terverifikasi Diperlukan)
+Route::middleware(['auth', 'verified.email'])->group(function () {
     // Dashboard Utama & Daftar Insiden (UC-13)
     Route::get('/dashboard', [IncidentController::class, 'index'])->name('dashboard');
     Route::get('/incidents', [IncidentController::class, 'index'])->name('incidents.index');

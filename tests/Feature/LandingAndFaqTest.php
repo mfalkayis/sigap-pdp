@@ -45,7 +45,7 @@ class LandingAndFaqTest extends TestCase
             'password_confirmation' => 'StrongPass123',
         ]);
 
-        $response->assertRedirect('/dashboard');
+        $response->assertRedirect('/email/verify');
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', [
             'email' => 'farel.dpo@company.com',

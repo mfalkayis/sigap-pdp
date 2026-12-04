@@ -30,7 +30,8 @@ class IncidentController extends Controller
     {
         $user = $request->user();
 
-        $scopedBase = Incident::whereNull('archived_at');
+        $scopedBase = Incident::whereNull('archived_at')
+            ->where('organization_id', $user->organization_id);
 
         // UC-16: IT Staff hanya melihat insiden yang ditugaskan aktif kepadanya
         if ($user->isItStaff()) {
@@ -60,7 +61,8 @@ class IncidentController extends Controller
 
         // UC-19: Banner peringatan tenggat 72 jam pada dashboard untuk DPO
         $urgentIncidents = $user->isDpo()
-            ? Incident::where('status', IncidentStatus::NOTIFIABLE)
+            ? Incident::where('organization_id', $user->organization_id)
+                ->where('status', IncidentStatus::NOTIFIABLE)
                 ->whereNotNull('deadline_at')
                 ->whereNull('completed_at')
                 ->whereNull('archived_at')
@@ -100,10 +102,10 @@ class IncidentController extends Controller
             default => IncidentStatus::UNDER_ASSESSMENT,
         };
 
-        // RF-34: Penegakan kuota insiden aktif (3 untuk Free, 20 untuk Premium)
+        // RF-34: Penegakan kuota insiden aktif
         if ($status !== IncidentStatus::LOGGED_NO_PERSONAL_DATA) {
             $subService = app(\App\Services\SubscriptionService::class);
-            if (! $subService->canCreateActiveIncident()) {
+            if (! $subService->canCreateActiveIncident($request->user())) {
                 $usage = $subService->usageSummary($request->user());
                 \App\Services\AuditLogger::record(
                     action: 'quota_blocked',
@@ -120,6 +122,7 @@ class IncidentController extends Controller
         }
 
         $incident = Incident::create([
+            'organization_id' => $request->user()->organization_id,
             'code' => Incident::generateNextCode(),
             'title' => $validated['title'],
             'discovered_at' => $validated['discovered_at'],
@@ -180,7 +183,8 @@ class IncidentController extends Controller
         $dataCategories = \App\Services\AssessmentService::DATA_CATEGORIES;
 
         $availableItStaff = $request->user()->isDpo()
-            ? User::where('role', UserRole::IT_STAFF)
+            ? User::where('organization_id', $request->user()->organization_id)
+                ->where('role', UserRole::IT_STAFF)
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name', 'email'])
@@ -208,12 +212,14 @@ class IncidentController extends Controller
     public function assignStaff(Request $request, int $id): RedirectResponse
     {
         $incident = Incident::findOrFail($id);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
 
         $validated = $request->validate([
             'user_id' => [
                 'required',
                 'integer',
                 Rule::exists('users', 'id')
+                    ->where('organization_id', $request->user()->organization_id)
                     ->where('role', UserRole::IT_STAFF->value)
                     ->where('is_active', true),
             ],
@@ -252,9 +258,10 @@ class IncidentController extends Controller
     /**
      * Mencabut penugasan IT Staff pada insiden (UC-16).
      */
-    public function revokeStaff(int $id, int $assignmentId): RedirectResponse
+    public function revokeStaff(Request $request, int $id, int $assignmentId): RedirectResponse
     {
         $incident = Incident::findOrFail($id);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
         $assignment = IncidentAssignment::where('incident_id', $incident->id)
             ->whereNull('revoked_at')
             ->findOrFail($assignmentId);
@@ -281,6 +288,7 @@ class IncidentController extends Controller
     public function verifyTimeline(Request $request, int $id, int $timelineId): RedirectResponse
     {
         $incident = Incident::findOrFail($id);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
         $entry = TimelineEntry::where('incident_id', $incident->id)->findOrFail($timelineId);
 
         $entry->update([
@@ -298,6 +306,7 @@ class IncidentController extends Controller
     public function rejectTimeline(Request $request, int $id, int $timelineId): RedirectResponse
     {
         $incident = Incident::findOrFail($id);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
         $entry = TimelineEntry::where('incident_id', $incident->id)->findOrFail($timelineId);
 
         $entry->update([
@@ -348,7 +357,7 @@ class IncidentController extends Controller
         if (
             $incident->status === IncidentStatus::LOGGED_NO_PERSONAL_DATA
             && $newPii !== 'NO'
-            && ! app(\App\Services\SubscriptionService::class)->canCreateActiveIncident()
+            && ! app(\App\Services\SubscriptionService::class)->canCreateActiveIncident($user)
         ) {
             return redirect()->route('incidents.show', $incident->id)
                 ->with('error', 'Active incident quota reached. Upgrade to Premium to convert this log into an active PII investigation.');

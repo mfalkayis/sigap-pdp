@@ -82,9 +82,10 @@ class BillingController extends Controller
     /**
      * Menyegarkan status transaksi Pending ke Midtrans (UC-25 "Check status").
      */
-    public function checkStatus(int $id): RedirectResponse
+    public function checkStatus(Request $request, int $id): RedirectResponse
     {
-        $tx = PaymentTransaction::findOrFail($id);
+        $tx = PaymentTransaction::with('subscription')->findOrFail($id);
+        abort_unless($tx->subscription?->organization_id === $request->user()->organization_id, 403);
 
         try {
             $updated = $this->subscriptionService->refreshTransactionStatus($tx);
@@ -106,7 +107,8 @@ class BillingController extends Controller
             abort(404);
         }
 
-        $tx = PaymentTransaction::findOrFail($id);
+        $tx = PaymentTransaction::with('subscription')->findOrFail($id);
+        abort_unless($tx->subscription?->organization_id === $request->user()->organization_id, 403);
 
         $validated = $request->validate([
             'outcome' => ['required', 'in:settlement,pending,deny,expire'],

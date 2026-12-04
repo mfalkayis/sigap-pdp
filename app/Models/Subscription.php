@@ -10,11 +10,26 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Subscription extends Model
 {
     protected $fillable = [
+        'organization_id',
         'user_id',
         'plan',
         'started_at',
         'ends_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Subscription $subscription) {
+            if ($subscription->organization_id === null && $subscription->user_id) {
+                $subscription->organization_id = User::where('id', $subscription->user_id)->value('organization_id');
+            }
+        });
+    }
+
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
 
     protected function casts(): array
     {

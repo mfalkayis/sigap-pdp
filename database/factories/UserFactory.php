@@ -24,7 +24,11 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
+        $defaultOrgId = \App\Models\Organization::query()->value('id')
+            ?? \App\Models\Organization::create(['name' => 'Default Organization'])->id;
+
         return [
+            'organization_id' => $defaultOrgId,
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),

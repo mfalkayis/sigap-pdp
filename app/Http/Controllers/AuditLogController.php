@@ -14,7 +14,10 @@ class AuditLogController extends Controller
      */
     public function index(Request $request): InertiaResponse
     {
+        $orgId = $request->user()->organization_id;
+
         $query = AuditLog::with(['actor:id,name,email,role', 'incident:id,code,title'])
+            ->where('organization_id', $orgId)
             ->orderBy('occurred_at', 'desc')
             ->orderBy('id', 'desc');
 
@@ -24,7 +27,8 @@ class AuditLogController extends Controller
 
         $logs = $query->paginate(20)->withQueryString();
 
-        $availableActions = AuditLog::select('action')
+        $availableActions = AuditLog::where('organization_id', $orgId)
+            ->select('action')
             ->distinct()
             ->orderBy('action')
             ->pluck('action');

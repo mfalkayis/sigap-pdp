@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\IncidentStatus;
 use App\Enums\NotificationType;
 use App\Enums\UserRole;
+use App\Mail\DeadlineReminderMail;
 use App\Models\Incident;
 use App\Models\SystemNotification;
 use App\Models\User;
@@ -16,15 +17,16 @@ class CheckDeadlinesCommand extends Command
 {
     protected $signature = 'sigap:check-deadlines';
 
-    protected $description = 'Check active Notifiable incidents and dispatch 48h, 24h, 6h, and overdue alerts to active DPOs (UC-19)';
+    protected $description = 'Check active Notifiable incidents and dispatch 48h, 24h, 6h, and overdue alerts to active DPOs per organization (UC-19)';
 
     public function handle(): int
     {
-        $activeDpos = User::where('role', UserRole::DPO)
+        $activeDposByOrg = User::where('role', UserRole::DPO)
             ->where('is_active', true)
-            ->get();
+            ->get()
+            ->groupBy('organization_id');
 
-        if ($activeDpos->isEmpty()) {
+        if ($activeDposByOrg->isEmpty()) {
             return self::SUCCESS;
         }
 
@@ -52,7 +54,9 @@ class CheckDeadlinesCommand extends Command
                 continue;
             }
 
-            foreach ($activeDpos as $dpo) {
+            $orgDpos = $activeDposByOrg->get($incident->organization_id, collect());
+
+            foreach ($orgDpos as $dpo) {
                 // Kombinasi unik (user_id, incident_id, type) mencegah pengiriman ganda (SRS UC-19)
                 $notification = SystemNotification::firstOrCreate(
                     [
@@ -84,13 +88,7 @@ class CheckDeadlinesCommand extends Command
     {
         for ($attempt = 1; $attempt <= 3; $attempt++) {
             try {
-                Mail::raw(
-                    "[SiGAP-PDP Alert] {$type->label()} for Incident {$incident->code} ({$incident->title}). Deadline: {$incident->deadline_at?->toDateTimeString()}",
-                    function ($message) use ($dpo, $incident, $type) {
-                        $message->to($dpo->email)
-                            ->subject("[SiGAP-PDP] {$type->label()} - {$incident->code}");
-                    }
-                );
+                Mail::to($dpo->email)->send(new DeadlineReminderMail($dpo, $incident, $type));
                 return;
             } catch (\Throwable $e) {
                 Log::warning("UC-19 email attempt {$attempt}/3 failed for {$dpo->email}: {$e->getMessage()}");

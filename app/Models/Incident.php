@@ -14,6 +14,7 @@ class Incident extends Model
     use HasFactory;
 
     protected $fillable = [
+        'organization_id',
         'code',
         'title',
         'discovered_at',
@@ -47,6 +48,20 @@ class Incident extends Model
             'estimated_affected' => 'integer',
             'confirmed_affected' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Incident $incident) {
+            if ($incident->organization_id === null && $incident->created_by) {
+                $incident->organization_id = User::where('id', $incident->created_by)->value('organization_id');
+            }
+        });
+    }
+
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
     }
 
     /**
@@ -205,6 +220,10 @@ class Incident extends Model
      */
     public function isAccessibleBy(User $user): bool
     {
+        if ($this->organization_id !== null && $user->organization_id !== null && $this->organization_id !== $user->organization_id) {
+            return false;
+        }
+
         if ($user->isDpo() || $user->isManagement()) {
             return true;
         }

@@ -24,19 +24,28 @@ class SubscriptionService
      */
     public function currentSubscription(?User $preferredOwner = null): Subscription
     {
-        $subscription = Subscription::orderBy('id', 'asc')->first();
+        $owner = $preferredOwner ?? auth()->user();
+        $orgId = $owner?->organization_id;
+
+        $query = Subscription::orderBy('id', 'asc');
+        if ($orgId !== null) {
+            $query->where('organization_id', $orgId);
+        }
+
+        $subscription = $query->first();
 
         if (! $subscription) {
-            $owner = $preferredOwner
+            $resolvedOwner = $owner
                 ?? User::where('role', UserRole::DPO)->orderBy('id')->first()
                 ?? User::orderBy('id')->first();
 
-            if (! $owner) {
+            if (! $resolvedOwner) {
                 return new Subscription(['plan' => SubscriptionPlan::FREE]);
             }
 
             $subscription = Subscription::create([
-                'user_id' => $owner->id,
+                'organization_id' => $resolvedOwner->organization_id,
+                'user_id' => $resolvedOwner->id,
                 'plan' => SubscriptionPlan::FREE,
             ]);
         }
@@ -52,7 +61,8 @@ class SubscriptionService
                 entityType: 'Subscription',
                 entityId: $subscription->id,
                 detail: ['reverted_to' => 'FREE', 'expired_at' => $subscription->ends_at->toISOString()],
-                actorId: $subscription->user_id
+                actorId: $subscription->user_id,
+                organizationId: $subscription->organization_id
             );
         }
 
@@ -60,12 +70,15 @@ class SubscriptionService
     }
 
     /**
-     * Menghitung jumlah insiden aktif sesuai aturan SRS Bab 2.6 Poin 1:
+     * Menghitung jumlah insiden aktif per organisasi sesuai aturan SRS Bab 2.6 Poin 1:
      * Hanya status UNDER_ASSESSMENT, AWAITING_MANUAL_DECISION, dan NOTIFIABLE yang dihitung.
      */
-    public function countActiveIncidents(): int
+    public function countActiveIncidents(?int $organizationId = null): int
     {
+        $orgId = $organizationId ?? auth()->user()?->organization_id;
+
         return Incident::whereNull('archived_at')
+            ->when($orgId !== null, fn ($q) => $q->where('organization_id', $orgId))
             ->whereIn('status', [
                 IncidentStatus::UNDER_ASSESSMENT,
                 IncidentStatus::AWAITING_MANUAL_DECISION,
@@ -75,11 +88,15 @@ class SubscriptionService
     }
 
     /**
-     * Menghitung jumlah seluruh akun pengguna aktif (semua role) sesuai SRS Bab 2.6.
+     * Menghitung jumlah seluruh akun pengguna aktif (semua role) pada organisasi saat ini.
      */
-    public function countActiveUsers(): int
+    public function countActiveUsers(?int $organizationId = null): int
     {
-        return User::where('is_active', true)->count();
+        $orgId = $organizationId ?? auth()->user()?->organization_id;
+
+        return User::where('is_active', true)
+            ->when($orgId !== null, fn ($q) => $q->where('organization_id', $orgId))
+            ->count();
     }
 
     /**
@@ -87,10 +104,12 @@ class SubscriptionService
      */
     public function usageSummary(?User $user = null): array
     {
-        $sub = $this->currentSubscription($user);
+        $resolvedUser = $user ?? auth()->user();
+        $orgId = $resolvedUser?->organization_id;
+        $sub = $this->currentSubscription($resolvedUser);
         $plan = $sub->plan ?? SubscriptionPlan::FREE;
-        $activeIncidents = $this->countActiveIncidents();
-        $activeUsers = $this->countActiveUsers();
+        $activeIncidents = $this->countActiveIncidents($orgId);
+        $activeUsers = $this->countActiveUsers($orgId);
 
         return [
             'subscription_id' => $sub->id,
@@ -113,29 +132,31 @@ class SubscriptionService
     /**
      * Memeriksa apakah kuota insiden aktif masih tersedia (RF-34).
      */
-    public function canCreateActiveIncident(): bool
+    public function canCreateActiveIncident(?User $user = null): bool
     {
-        $sub = $this->currentSubscription();
+        $resolvedUser = $user ?? auth()->user();
+        $sub = $this->currentSubscription($resolvedUser);
         $max = $sub->plan->maxActiveIncidents();
         if ($max === null) {
             return true;
         }
 
-        return $this->countActiveIncidents() < $max;
+        return $this->countActiveIncidents($resolvedUser?->organization_id) < $max;
     }
 
     /**
      * Memeriksa apakah kuota akun pengguna aktif masih tersedia (RF-34).
      */
-    public function canActivateOrCreateUser(): bool
+    public function canActivateOrCreateUser(?User $user = null): bool
     {
-        $sub = $this->currentSubscription();
+        $resolvedUser = $user ?? auth()->user();
+        $sub = $this->currentSubscription($resolvedUser);
         $max = $sub->plan->maxActiveUsers();
         if ($max === null) {
             return true;
         }
 
-        return $this->countActiveUsers() < $max;
+        return $this->countActiveUsers($resolvedUser?->organization_id) < $max;
     }
 
     /**

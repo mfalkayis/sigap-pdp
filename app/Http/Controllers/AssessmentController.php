@@ -29,6 +29,7 @@ class AssessmentController extends Controller
     public function confirmAffected(ConfirmAffectedRequest $request, int $incidentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
 
         $validated = $request->validated();
 
@@ -80,6 +81,7 @@ class AssessmentController extends Controller
     public function runAssessment(Request $request, int $incidentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
 
         if (is_null($incident->confirmed_affected)) {
             return redirect()->route('incidents.show', $incident->id)
@@ -128,6 +130,7 @@ class AssessmentController extends Controller
     public function decide(DecideAssessmentRequest $request, int $incidentId, int $assessmentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
         $assessment = Assessment::where('incident_id', $incident->id)->findOrFail($assessmentId);
 
         $validated = $request->validated();

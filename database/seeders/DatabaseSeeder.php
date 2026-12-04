@@ -6,6 +6,7 @@ use App\Enums\IncidentStatus;
 use App\Enums\PersonalDataInvolvement;
 use App\Enums\UserRole;
 use App\Models\Incident;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -20,11 +21,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $organization = Organization::firstOrCreate([
+            'name' => 'SiGAP-PDP Demo Organization',
+        ]);
+
         // 1. Akun DPO (Data Protection Officer)
         $dpo = User::updateOrCreate(
             ['email' => 'dpo@sigap.test'],
             [
+                'organization_id' => $organization->id,
                 'name' => 'Farel Alkayis (DPO)',
+                'email_verified_at' => now(),
                 'password' => Hash::make('password123'),
                 'role' => UserRole::DPO,
                 'is_active' => true,
@@ -35,7 +42,9 @@ class DatabaseSeeder extends Seeder
         $itStaff = User::updateOrCreate(
             ['email' => 'itstaff@sigap.test'],
             [
+                'organization_id' => $organization->id,
                 'name' => 'Budi Santoso (IT Staff)',
+                'email_verified_at' => now(),
                 'password' => Hash::make('password123'),
                 'role' => UserRole::IT_STAFF,
                 'is_active' => true,
@@ -46,7 +55,9 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['email' => 'management@sigap.test'],
             [
+                'organization_id' => $organization->id,
                 'name' => 'Siti Rahma (Management)',
+                'email_verified_at' => now(),
                 'password' => Hash::make('password123'),
                 'role' => UserRole::MANAGEMENT,
                 'is_active' => true,
@@ -57,6 +68,7 @@ class DatabaseSeeder extends Seeder
         Incident::updateOrCreate(
             ['code' => 'INC-2026-001'],
             [
+                'organization_id' => $organization->id,
                 'title' => 'Dugaan Kebocoran Database Kredensial Pelanggan',
                 'discovered_at' => now()->subHours(20),
                 'affected_system' => 'Cluster Database MySQL Produksi',
@@ -76,6 +88,7 @@ class DatabaseSeeder extends Seeder
         Incident::updateOrCreate(
             ['code' => 'INC-2026-002'],
             [
+                'organization_id' => $organization->id,
                 'title' => 'Upaya Serangan Brute Force pada Endpoint Otentikasi API',
                 'discovered_at' => now()->subHours(3),
                 'affected_system' => 'API Gateway /auth/v1',

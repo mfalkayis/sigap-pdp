@@ -90,6 +90,26 @@ services:
     networks:
       - sigap_network
 
+  # ─────────────────────────────────────────
+  # Laravel Task Scheduler (72h & Billing Reminders)
+  # ─────────────────────────────────────────
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: sigap_scheduler
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - .:/var/www
+      - ./docker/php/security.ini:/usr/local/etc/php/conf.d/security.ini
+    command: php artisan schedule:work
+    depends_on:
+      - app
+      - mysql
+    networks:
+      - sigap_network
+
 volumes:
   mysql_data:
 

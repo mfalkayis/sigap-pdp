@@ -34,6 +34,7 @@ class ReportController extends Controller
     public function generate(GenerateReportRequest $request, int $incidentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
 
         try {
             $type = ReportType::from($request->validated('type'));
@@ -74,6 +75,7 @@ class ReportController extends Controller
     public function update(UpdateReportDraftRequest $request, int $incidentId, int $draftId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
         $draft = ReportDraft::where('incident_id', $incident->id)->findOrFail($draftId);
 
         $this->reportService->updateDraft($draft, $request->validated('content'), $request->user());
@@ -92,6 +94,7 @@ class ReportController extends Controller
         }
 
         $incident = Incident::findOrFail($incidentId);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
         $draft = ReportDraft::where('incident_id', $incident->id)->findOrFail($draftId);
 
         try {
@@ -123,6 +126,7 @@ class ReportController extends Controller
         }
 
         $incident = Incident::findOrFail($incidentId);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
         $draft = ReportDraft::where('incident_id', $incident->id)->findOrFail($draftId);
 
         $filename = "{$incident->code}-{$draft->type->value}-REPORT.md";
@@ -143,6 +147,7 @@ class ReportController extends Controller
 
         $incident = Incident::with(['creator', 'latestAssessment', 'timelineEntries', 'evidences'])
             ->findOrFail($incidentId);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
 
         $draft = ReportDraft::where('incident_id', $incident->id)->findOrFail($draftId);
 
@@ -164,6 +169,7 @@ class ReportController extends Controller
     public function recordSubmission(RecordSubmissionRequest $request, int $incidentId): RedirectResponse
     {
         $incident = Incident::findOrFail($incidentId);
+        abort_unless($incident->isAccessibleBy($request->user()), 403);
         $validated = $request->validated();
 
         DB::transaction(function () use ($incident, $validated, $request) {
