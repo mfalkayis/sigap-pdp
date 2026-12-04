@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('sigap:check-deadlines')->everyFifteenMinutes();
+Schedule::command('sigap:check-subscriptions')->hourly();

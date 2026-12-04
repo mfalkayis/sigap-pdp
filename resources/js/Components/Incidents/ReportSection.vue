@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { useForm, usePage } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
     incident: {
@@ -13,6 +13,7 @@ const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const isDpo = computed(() => user.value?.is_dpo);
 const isManagement = computed(() => user.value?.is_management);
+const isPremium = computed(() => Boolean(page.props.subscription?.is_premium));
 
 // Tab Pemilihan Laporan: 'PDPC' | 'INDIVIDUAL' | 'EXECUTIVE'
 const activeTab = ref('PDPC');
@@ -62,11 +63,12 @@ const generateForm = useForm({
     generator_type: 'TEMPLATE',
 });
 
-const triggerGenerate = (type) => {
+const triggerGenerate = (type, generatorType = 'TEMPLATE') => {
     if (!confirm(`Generate formal draft for ${type}? This will compile current timeline and assessment data.`)) {
         return;
     }
     generateForm.type = type;
+    generateForm.generator_type = generatorType;
     generateForm.post(route('incidents.reports.generate', props.incident.id), {
         preserveScroll: true,
         onSuccess: () => {
@@ -216,12 +218,30 @@ const formatDate = (dateStr) => {
                             type="button"
                             class="btn-primary"
                             :disabled="generateForm.processing"
-                            @click="triggerGenerate(activeTab)"
+                            @click="triggerGenerate(activeTab, 'TEMPLATE')"
                         >
-                            {{ generateForm.processing ? 'Compiling Report...' : `⚡ Generate ${activeTab} Draft` }}
+                            {{ generateForm.processing ? 'Compiling Report...' : `Generate ${activeTab} Template` }}
                         </button>
+                        <button
+                            v-if="activeTab === 'PDPC' || isPremium"
+                            type="button"
+                            class="btn-secondary"
+                            :disabled="generateForm.processing"
+                            @click="triggerGenerate(activeTab, 'AI')"
+                        >
+                            Generate with AI
+                        </button>
+                        <Link
+                            v-else
+                            :href="route('billing.index')"
+                            class="btn-secondary"
+                        >
+                            &#128274; Upgrade to Premium (AI Draft)
+                        </Link>
                     </div>
-                    <p v-else class="role-notice">Only Data Protection Officers (DPO) can generate compliance drafts.</p>
+                    <p v-else class="role-notice">
+                        {{ !isPremium && activeTab !== 'PDPC' ? 'Ask your DPO to upgrade the plan.' : 'Only Data Protection Officers (DPO) can generate compliance drafts.' }}
+                    </p>
                 </div>
 
                 <!-- Jika Tidak Memenuhi Syarat Regulasi -->

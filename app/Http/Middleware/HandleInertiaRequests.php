@@ -56,6 +56,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
             ],
             'notifications' => fn () => $user ? $this->resolveUserNotifications($user->id) : ['unread_count' => 0, 'items' => []],
+            'subscription' => fn () => $user ? app(\App\Services\SubscriptionService::class)->usageSummary($user) : null,
         ];
     }
 

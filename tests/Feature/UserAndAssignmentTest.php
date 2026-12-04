@@ -31,6 +31,13 @@ class UserAndAssignmentTest extends TestCase
         $this->itStaff = User::factory()->create(['role' => UserRole::IT_STAFF, 'is_active' => true]);
         $this->management = User::factory()->create(['role' => UserRole::MANAGEMENT, 'is_active' => true]);
 
+        \App\Models\Subscription::create([
+            'user_id' => $this->dpo->id,
+            'plan' => \App\Enums\SubscriptionPlan::PREMIUM,
+            'started_at' => now(),
+            'ends_at' => now()->addDays(30),
+        ]);
+
         $this->incident = Incident::create([
             'code' => 'INC-2026-800',
             'title' => 'Customer Identity Leak Investigation',

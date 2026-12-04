@@ -13,6 +13,7 @@ const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const flash = computed(() => page.props.flash || {});
 const notifications = computed(() => page.props.notifications || { unread_count: 0, items: [] });
+const subscription = computed(() => page.props.subscription);
 
 const showNotifDropdown = ref(false);
 
@@ -68,6 +69,9 @@ const roleBadgeClass = computed(() => {
                     <Link v-if="user.is_dpo" :href="route('audit-logs.index')" class="nav-item">
                         Audit Logs
                     </Link>
+                    <Link v-if="user.is_dpo" :href="route('billing.index')" class="nav-item">
+                        Billing
+                    </Link>
                     <Link :href="route('faq.index')" class="nav-item">
                         FAQ
                     </Link>
@@ -75,6 +79,12 @@ const roleBadgeClass = computed(() => {
             </div>
 
             <div class="user-nav" v-if="user">
+                <span
+                    v-if="subscription"
+                    :class="['plan-nav-pill', subscription.is_premium ? 'pill-nav-premium' : 'pill-nav-free']"
+                >
+                    {{ subscription.is_premium ? 'Premium' : 'Free' }}
+                </span>
                 <!-- Lonceng Notifikasi In-App (UC-19 & UC-26) -->
                 <div class="notif-wrapper">
                     <button
@@ -228,6 +238,20 @@ const roleBadgeClass = computed(() => {
     display: flex;
     align-items: center;
     gap: 14px;
+}
+.plan-nav-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 4px;
+}
+.pill-nav-free {
+    background: #F1F5F9;
+    color: #475569;
+}
+.pill-nav-premium {
+    background: #EFF6FF;
+    color: #2563EB;
 }
 .notif-wrapper {
     position: relative;

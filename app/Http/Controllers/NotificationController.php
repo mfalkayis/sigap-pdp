@@ -24,6 +24,10 @@ class NotificationController extends Controller
             return redirect()->route('incidents.show', $notification->incident_id);
         }
 
+        if ($request->user()->isDpo()) {
+            return redirect()->route('billing.index');
+        }
+
         return back();
     }
 

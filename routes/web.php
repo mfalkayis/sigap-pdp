@@ -8,11 +8,15 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\NotificationController;
 
 // Public SaaS Landing Page, Paket Harga, & FAQ (SRS 2.6, UC-27, RF-37)
 Route::get('/', [LandingController::class, 'welcome'])->name('home');
+
+// Endpoint Publik Webhook Midtrans (UC-24 - Diverifikasi via SHA-512 Signature)
+Route::post('/webhooks/midtrans', [BillingController::class, 'webhook'])->name('webhooks.midtrans');
 
 // Autentikasi Pengguna (UC-01 & UC-02)
 Route::middleware('guest')->group(function () {
@@ -59,6 +63,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/users/{id}/toggle-active', [UserController::class, 'toggleActive'])->whereNumber('id')->name('users.toggle-active');
          // Jejak Audit Sistem Append-Only (RF-21 & SDD 3.5.10) - Khusus DPO
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+
+        // Modul Langganan Paket Free/Premium & Pembayaran Midtrans (UC-22, UC-23, UC-25) - Khusus DPO
+        Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+        Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+        Route::post('/billing/transactions/{id}/check-status', [BillingController::class, 'checkStatus'])->whereNumber('id')->name('billing.transactions.check');
+        Route::post('/billing/transactions/{id}/simulate', [BillingController::class, 'simulateSnapResult'])->whereNumber('id')->name('billing.transactions.simulate');
         // Verifikasi Entri Linimasa Temuan AI oleh DPO (UC-18)
         Route::post('/incidents/{id}/timeline/{timelineId}/verify', [IncidentController::class, 'verifyTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.verify');
         Route::post('/incidents/{id}/timeline/{timelineId}/reject', [IncidentController::class, 'rejectTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.reject');

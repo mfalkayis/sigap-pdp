@@ -13,6 +13,10 @@ defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const primaryHref = computed(() => (user.value ? route('dashboard') : route('login')));
+const upgradeHref = computed(() => {
+    if (!user.value) return route('login');
+    return user.value.is_dpo ? route('billing.index') : route('dashboard');
+});
 
 // Interactive live role lens on the compliance workbench section
 const activeRole = ref('dpo');
@@ -368,7 +372,7 @@ const roleViews = {
                             </ul>
 
                             <div class="plan-cta">
-                                <Link :href="primaryHref" class="btn-solid btn-block">
+                                <Link :href="upgradeHref" class="btn-solid btn-block">
                                     <span>{{ user ? 'Manage plan in workspace' : 'Sign in to upgrade' }}</span>
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <line x1="5" y1="12" x2="19" y2="12" />

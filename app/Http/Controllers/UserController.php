@@ -51,6 +51,19 @@ class UserController extends Controller
             'email.unique' => 'This email is already registered.',
         ]);
 
+        $subService = app(\App\Services\SubscriptionService::class);
+        if (! $subService->canActivateOrCreateUser()) {
+            $usage = $subService->usageSummary($request->user());
+            \App\Services\AuditLogger::record(
+                action: 'quota_blocked',
+                entityType: 'User',
+                detail: ['quota' => 'active_users', 'current' => $usage['active_users'], 'max' => $usage['max_active_users']]
+            );
+
+            return redirect()->route('users.index')
+                ->with('error', "Active user account quota reached ({$usage['active_users']}/{$usage['max_active_users']} on {$usage['plan_label']}). Upgrade to Premium to add up to 15 users.");
+        }
+
         $created = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -133,6 +146,22 @@ class UserController extends Controller
             if ($activeDpoCount <= 1) {
                 return redirect()->route('users.index')
                     ->with('error', 'At least one active DPO is required.');
+            }
+        }
+
+        if (! $target->is_active) {
+            $subService = app(\App\Services\SubscriptionService::class);
+            if (! $subService->canActivateOrCreateUser()) {
+                $usage = $subService->usageSummary();
+                \App\Services\AuditLogger::record(
+                    action: 'quota_blocked',
+                    entityType: 'User',
+                    entityId: $target->id,
+                    detail: ['quota' => 'active_users', 'current' => $usage['active_users'], 'max' => $usage['max_active_users']]
+                );
+
+                return redirect()->route('users.index')
+                    ->with('error', "Active user account quota reached ({$usage['active_users']}/{$usage['max_active_users']} on {$usage['plan_label']}). Upgrade to Premium to reactivate more accounts.");
             }
         }
 

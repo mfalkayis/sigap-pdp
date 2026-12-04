@@ -41,6 +41,23 @@ class ReportController extends Controller
                 ? ReportGeneratorType::from($request->validated('generator_type'))
                 : ReportGeneratorType::TEMPLATE;
 
+            // RF-34: Penguncian Draf AI Individual & Executive Summary pada Paket Free
+            if (
+                $generatorType === ReportGeneratorType::AI
+                && in_array($type, [ReportType::INDIVIDUAL, ReportType::EXECUTIVE], true)
+                && ! app(\App\Services\SubscriptionService::class)->currentSubscription($request->user())->isPremiumActive()
+            ) {
+                \App\Services\AuditLogger::record(
+                    action: 'quota_blocked',
+                    entityType: 'ReportDraft',
+                    incidentId: $incident->id,
+                    detail: ['feature' => $type->value . '_AI', 'plan' => 'FREE']
+                );
+
+                return redirect()->route('incidents.show', $incident->id)
+                    ->with('error', 'AI drafting for Individual Notification and Executive Summary requires an active Premium Plan.');
+            }
+
             $draft = $this->reportService->generate($incident, $type, $request->user(), $generatorType);
 
             return redirect()->route('incidents.show', $incident->id)

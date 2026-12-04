@@ -99,6 +99,25 @@ class IncidentController extends Controller
             default => IncidentStatus::UNDER_ASSESSMENT,
         };
 
+        // RF-34: Penegakan kuota insiden aktif (3 untuk Free, 20 untuk Premium)
+        if ($status !== IncidentStatus::LOGGED_NO_PERSONAL_DATA) {
+            $subService = app(\App\Services\SubscriptionService::class);
+            if (! $subService->canCreateActiveIncident()) {
+                $usage = $subService->usageSummary($request->user());
+                \App\Services\AuditLogger::record(
+                    action: 'quota_blocked',
+                    entityType: 'Incident',
+                    detail: ['quota' => 'active_incidents', 'current' => $usage['active_incidents'], 'max' => $usage['max_active_incidents']]
+                );
+
+                $msg = $request->user()->isDpo()
+                    ? "Active incident quota reached ({$usage['active_incidents']}/{$usage['max_active_incidents']} on {$usage['plan_label']}). Upgrade to Premium to open more active investigations."
+                    : 'Active incident quota reached. Ask your DPO to upgrade the plan.';
+
+                return redirect()->route('incidents.index')->with('error', $msg);
+            }
+        }
+
         $incident = Incident::create([
             'code' => Incident::generateNextCode(),
             'title' => $validated['title'],
