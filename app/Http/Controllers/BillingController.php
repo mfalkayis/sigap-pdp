@@ -99,6 +99,20 @@ class BillingController extends Controller
     }
 
     /**
+     * Membatalkan transaksi yang masih berstatus Pending.
+     */
+    public function cancel(Request $request, int $id): RedirectResponse
+    {
+        $tx = PaymentTransaction::with('subscription')->findOrFail($id);
+        abort_unless($tx->subscription?->organization_id === $request->user()->organization_id, 403);
+
+        $cancelled = $this->subscriptionService->cancelTransaction($tx, $request->user());
+
+        return redirect()->route('billing.index')
+            ->with('success', "Transaction {$cancelled->order_id} has been cancelled.");
+    }
+
+    /**
      * Simulator lokal Snap Midtrans untuk mengirim payload bertanda tangan SHA-512 ke pipeline UC-24.
      */
     public function simulateSnapResult(Request $request, int $id): RedirectResponse

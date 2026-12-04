@@ -24,6 +24,8 @@ const props = defineProps({
 
 const snapOrder = ref(props.activeCheckoutOrder || null);
 const selectedMethod = ref('qris');
+const syncingTxId = ref(null);
+const snapLoadError = ref('');
 const checkoutForm = useForm({});
 const simForm = useForm({
     outcome: 'settlement',
@@ -60,12 +62,19 @@ const openPendingOrder = (tx) => {
 };
 
 const openExternalSnap = (order) => {
+    snapLoadError.value = '';
+
+    const syncAfterSnap = () => {
+        snapOrder.value = null;
+        refreshTxStatus(order.id);
+    };
+
     const invokeSnap = () => {
         if (window.snap && order.snap_token) {
             window.snap.pay(order.snap_token, {
-                onSuccess: () => router.reload(),
-                onPending: () => router.reload(),
-                onError: () => router.reload(),
+                onSuccess: syncAfterSnap,
+                onPending: syncAfterSnap,
+                onError: syncAfterSnap,
                 onClose: () => {
                     snapOrder.value = null;
                 },
@@ -82,6 +91,9 @@ const openExternalSnap = (order) => {
     script.src = props.gateway.snap_js_url;
     script.setAttribute('data-client-key', props.gateway.client_key);
     script.onload = invokeSnap;
+    script.onerror = () => {
+        snapLoadError.value = 'Could not load Midtrans Snap script. Check your internet connection or Client Key.';
+    };
     document.head.appendChild(script);
 };
 
@@ -98,7 +110,32 @@ const triggerSimulatorOutcome = (outcome) => {
 };
 
 const refreshTxStatus = (txId) => {
-    router.post(route('billing.transactions.check', txId), {}, { preserveScroll: true });
+    syncingTxId.value = txId;
+    router.post(
+        route('billing.transactions.check', txId),
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                syncingTxId.value = null;
+            },
+        }
+    );
+};
+
+const cancelTx = (tx) => {
+    if (!confirm(`Cancel pending order ${tx.order_id}?`)) return;
+    syncingTxId.value = tx.id;
+    router.post(
+        route('billing.transactions.cancel', tx.id),
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                syncingTxId.value = null;
+            },
+        }
+    );
 };
 
 const formatCurrency = (idr) => {
@@ -196,8 +233,17 @@ const formatDateTime = (dateStr) => {
         <!-- Transaction History (UC-25) -->
         <section class="history-panel">
             <div class="history-head">
-                <h2 class="sub-heading">Transaction History</h2>
+                <div class="history-head-left">
+                    <h2 class="sub-heading">Transaction History</h2>
+                    <span class="gateway-pill">
+                        {{ gateway.mode === 'simulator' ? 'Local Simulator' : 'Midtrans Sandbox' }}
+                    </span>
+                </div>
                 <span class="tx-count">{{ transactions.length }} record(s)</span>
+            </div>
+
+            <div v-if="snapLoadError" class="snap-err-banner">
+                {{ snapLoadError }}
             </div>
 
             <div v-if="transactions.length === 0" class="empty-tx">
@@ -240,9 +286,19 @@ const formatDateTime = (dateStr) => {
                                     v-if="tx.status === 'PENDING'"
                                     type="button"
                                     class="btn-sm"
+                                    :disabled="syncingTxId === tx.id"
                                     @click="refreshTxStatus(tx.id)"
                                 >
-                                    Check status
+                                    {{ syncingTxId === tx.id ? 'Checking...' : 'Check status' }}
+                                </button>
+                                <button
+                                    v-if="tx.status === 'PENDING'"
+                                    type="button"
+                                    class="btn-sm btn-fail"
+                                    :disabled="syncingTxId === tx.id"
+                                    @click="cancelTx(tx)"
+                                >
+                                    Cancel
                                 </button>
                                 <button
                                     v-if="tx.status === 'FAILED' || tx.status === 'EXPIRED'"
@@ -462,6 +518,28 @@ const formatDateTime = (dateStr) => {
     align-items: center;
     justify-content: space-between;
     margin-bottom: 16px;
+}
+.history-head-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.gateway-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background-color: var(--sigap-surface-tint);
+    color: var(--sigap-ink-muted);
+}
+.snap-err-banner {
+    background-color: var(--sigap-crimson-wash);
+    border: 1px solid #FECACA;
+    color: var(--sigap-crimson);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    margin-bottom: 14px;
 }
 .tx-count {
     font-size: 12px;

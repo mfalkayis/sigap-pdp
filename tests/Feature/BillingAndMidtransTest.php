@@ -9,6 +9,7 @@ use App\Enums\PersonalDataInvolvement;
 use App\Enums\ReportType;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
+use App\Mail\PaymentReceiptMail;
 use App\Models\Incident;
 use App\Models\PaymentTransaction;
 use App\Models\Subscription;
@@ -16,6 +17,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\SubscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -249,5 +251,70 @@ class BillingAndMidtransTest extends TestCase
         $this->assertNull($usage['max_active_users']);
         $this->assertTrue($this->subscriptionService->canCreateActiveIncident($this->dpo));
         $this->assertTrue($this->subscriptionService->canActivateOrCreateUser($this->dpo));
+    }
+
+    /**
+     * Checkout berulang menggunakan ulang transaksi Pending terbaru & tombol Cancel membatalkannya.
+     */
+    public function test_checkout_reuses_recent_pending_order_and_cancel_marks_failed(): void
+    {
+        $this->actingAs($this->dpo)->post('/billing/checkout')->assertRedirect('/billing');
+        $this->actingAs($this->dpo)->post('/billing/checkout')->assertRedirect('/billing');
+
+        // Hanya 1 transaksi Pending yang tercipta (reuse)
+        $this->assertEquals(1, PaymentTransaction::count());
+
+        $tx = PaymentTransaction::firstOrFail();
+
+        $this->actingAs($this->dpo)
+            ->post("/billing/transactions/{$tx->id}/cancel")
+            ->assertRedirect('/billing');
+
+        $this->assertEquals(PaymentStatus::FAILED, $tx->fresh()->status);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'payment_transaction_cancelled']);
+    }
+
+    /**
+     * Mode Midtrans Sandbox asli: check-status mengambil settlement dari API Midtrans, mengaktifkan Premium, dan mengirim PaymentReceiptMail sekali saja.
+     */
+    public function test_sandbox_check_status_activates_premium_and_sends_receipt_email_once(): void
+    {
+        Mail::fake();
+
+        config([
+            'midtrans.mode' => 'sandbox',
+            'midtrans.server_key' => 'SB-Mid-server-test-key',
+            'midtrans.client_key' => 'SB-Mid-client-test-key',
+            'midtrans.snap_url' => 'https://app.sandbox.midtrans.com/snap/v1/transactions',
+            'midtrans.api_base_url' => 'https://api.sandbox.midtrans.com/v2',
+        ]);
+
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'real-sandbox-snap-token-123',
+            ], 201),
+            'https://api.sandbox.midtrans.com/v2/*/status' => Http::response([
+                'transaction_id' => 'MID-SANDBOX-999',
+                'status_code' => '200',
+                'gross_amount' => '199000.00',
+                'payment_type' => 'qris',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+            ], 200),
+        ]);
+
+        $this->actingAs($this->dpo)->post('/billing/checkout')->assertRedirect('/billing');
+        $tx = PaymentTransaction::firstOrFail();
+        $this->assertEquals('real-sandbox-snap-token-123', $tx->snap_token);
+
+        $this->actingAs($this->dpo)
+            ->post("/billing/transactions/{$tx->id}/check-status")
+            ->assertRedirect('/billing');
+
+        $this->assertEquals(PaymentStatus::PAID, $tx->fresh()->status);
+        $this->assertTrue(Subscription::firstOrFail()->isPremiumActive());
+
+        Mail::assertSent(PaymentReceiptMail::class, 1);
+        Mail::assertSent(PaymentReceiptMail::class, fn (PaymentReceiptMail $mail) => $mail->hasTo($this->dpo->email));
     }
 }

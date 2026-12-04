@@ -95,6 +95,7 @@ Route::middleware(['auth', 'verified.email'])->group(function () {
         Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
         Route::post('/billing/transactions/{id}/check-status', [BillingController::class, 'checkStatus'])->whereNumber('id')->name('billing.transactions.check');
+        Route::post('/billing/transactions/{id}/cancel', [BillingController::class, 'cancel'])->whereNumber('id')->name('billing.transactions.cancel');
         Route::post('/billing/transactions/{id}/simulate', [BillingController::class, 'simulateSnapResult'])->whereNumber('id')->name('billing.transactions.simulate');
         // Verifikasi Entri Linimasa Temuan AI oleh DPO (UC-18)
         Route::post('/incidents/{id}/timeline/{timelineId}/verify', [IncidentController::class, 'verifyTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.verify');

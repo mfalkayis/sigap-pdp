@@ -6,6 +6,7 @@ use App\Enums\IncidentStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
+use App\Mail\PaymentReceiptMail;
 use App\Models\Incident;
 use App\Models\PaymentNotification;
 use App\Models\PaymentTransaction;
@@ -13,6 +14,8 @@ use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -165,6 +168,19 @@ class SubscriptionService
     public function initiateUpgrade(User $dpo): PaymentTransaction
     {
         $subscription = $this->currentSubscription($dpo);
+
+        // Gunakan ulang transaksi PENDING terbaru (< 15 menit) agar tidak menumpuk duplikat order
+        $recentPending = PaymentTransaction::where('subscription_id', $subscription->id)
+            ->where('status', PaymentStatus::PENDING)
+            ->whereNotNull('snap_token')
+            ->where('created_at', '>=', now()->subMinutes(15))
+            ->orderByDesc('id')
+            ->first();
+
+        if ($recentPending) {
+            return $recentPending;
+        }
+
         $amount = (int) config('midtrans.premium_price_idr', 199000);
         $orderId = 'SIGAP-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(5));
 
@@ -185,7 +201,8 @@ class SubscriptionService
             entityType: 'PaymentTransaction',
             entityId: $tx->id,
             detail: ['order_id' => $orderId, 'amount' => $amount, 'status' => 'PENDING'],
-            actorId: $dpo->id
+            actorId: $dpo->id,
+            organizationId: $subscription->organization_id
         );
 
         return $tx;
@@ -221,9 +238,20 @@ class SubscriptionService
                         'first_name' => $dpo->name,
                         'email' => $dpo->email,
                     ],
+                    'expiry' => [
+                        'unit' => 'hours',
+                        'duration' => 24,
+                    ],
+                    'callbacks' => [
+                        'finish' => route('billing.index'),
+                    ],
                 ]);
 
             if (! $response->successful() || ! $response->json('token')) {
+                Log::warning('Midtrans Snap token request failed', [
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
                 throw new RuntimeException('Midtrans Snap token rejected.');
             }
 
@@ -403,8 +431,56 @@ class SubscriptionService
                 'order_id' => $tx->order_id,
                 'ends_at' => $newEndsAt->toISOString(),
             ],
-            actorId: $tx->created_by
+            actorId: $tx->created_by,
+            organizationId: $subscription->organization_id
         );
+
+        $recipient = $tx->creator ?? $subscription->user;
+        if ($recipient && $recipient->email) {
+            try {
+                Mail::to($recipient->email)->send(new PaymentReceiptMail($recipient, $tx, $subscription->fresh()));
+            } catch (\Throwable $e) {
+                Log::warning("Failed sending payment receipt email to {$recipient->email}: {$e->getMessage()}");
+            }
+        }
+    }
+
+    /**
+     * Membatalkan transaksi Pending (di Midtrans API & database lokal).
+     */
+    public function cancelTransaction(PaymentTransaction $tx, User $actor): PaymentTransaction
+    {
+        if ($tx->status !== PaymentStatus::PENDING) {
+            return $tx;
+        }
+
+        if (config('midtrans.mode') !== 'simulator') {
+            try {
+                $url = rtrim((string) config('midtrans.api_base_url'), '/') . "/{$tx->order_id}/cancel";
+                Http::withBasicAuth((string) config('midtrans.server_key'), '')
+                    ->acceptJson()
+                    ->timeout(10)
+                    ->post($url);
+            } catch (\Throwable $e) {
+                Log::info("Midtrans remote cancel skipped for {$tx->order_id}: {$e->getMessage()}");
+            }
+        }
+
+        $tx->update([
+            'status' => PaymentStatus::FAILED,
+            'midtrans_status' => 'cancel',
+        ]);
+
+        AuditLogger::record(
+            action: 'payment_transaction_cancelled',
+            entityType: 'PaymentTransaction',
+            entityId: $tx->id,
+            detail: ['order_id' => $tx->order_id, 'status' => 'FAILED'],
+            actorId: $actor->id,
+            organizationId: $actor->organization_id
+        );
+
+        return $tx;
     }
 
     /**
