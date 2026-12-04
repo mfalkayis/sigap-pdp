@@ -66,7 +66,7 @@ const items = [
         id: 'bil-1',
         category: 'billing',
         question: 'What changes between Free (IDR 0) and Premium (IDR 199,000 / 30 days)?',
-        answer: 'Free supports up to 3 active incidents and 3 active user accounts with full core PDPC reporting. Premium expands capacity to 20 active incidents and 15 active accounts, and unlocks AI-generated individual notifications and AI executive summaries.',
+        answer: 'Free supports up to 3 active incidents and 3 active user accounts with full core PDPC reporting. Premium unlocks unlimited active incidents and unlimited active user accounts, plus AI-generated individual notifications and AI executive summaries.',
     },
     {
         id: 'bil-2',

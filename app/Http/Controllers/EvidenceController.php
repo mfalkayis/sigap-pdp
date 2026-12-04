@@ -110,4 +110,49 @@ class EvidenceController extends Controller
         return redirect()->route('incidents.show', $incident->id)
             ->with('success', 'Evidence uploaded. AI has analyzed the log and extracted chronological incident milestones into the timeline.');
     }
+
+    /**
+     * Menghapus berkas bukti yang salah unggah beserta file fisiknya (selama insiden belum ditutup).
+     */
+    public function destroy(\Illuminate\Http\Request $request, int $incidentId, int $evidenceId): RedirectResponse
+    {
+        $incident = Incident::findOrFail($incidentId);
+        $user = $request->user();
+
+        if (! $incident->isAccessibleBy($user)) {
+            abort(403, 'You are not assigned to this incident.');
+        }
+
+        if (in_array($incident->status, [\App\Enums\IncidentStatus::COMPLETED, \App\Enums\IncidentStatus::NOT_NOTIFIABLE], true)) {
+            abort(403, 'Cannot delete evidence from a closed incident.');
+        }
+
+        $evidence = Evidence::where('incident_id', $incident->id)->findOrFail($evidenceId);
+
+        if (! $user->isDpo() && $evidence->uploaded_by !== $user->id) {
+            abort(403, 'Only the DPO or the original uploader can remove this evidence.');
+        }
+
+        $fileName = $evidence->file_name;
+
+        DB::transaction(function () use ($evidence, $incident, $fileName) {
+            if ($evidence->file_path) {
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($evidence->file_path);
+            }
+
+            TimelineEntry::where('evidence_id', $evidence->id)->delete();
+            $evidence->delete();
+
+            \App\Services\AuditLogger::record(
+                action: 'evidence_deleted',
+                entityType: 'Evidence',
+                entityId: $evidence->id,
+                incidentId: $incident->id,
+                detail: ['file_name' => $fileName]
+            );
+        });
+
+        return redirect()->route('incidents.show', $incident->id)
+            ->with('success', "Evidence \"{$fileName}\" has been removed.");
+    }
 }

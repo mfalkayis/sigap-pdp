@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { useForm, usePage } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
     incident: {
@@ -11,7 +11,26 @@ const props = defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
-const canUpload = computed(() => user.value?.is_dpo || user.value?.is_it_staff);
+const isReadOnly = computed(() => ['COMPLETED', 'NOT_NOTIFIABLE'].includes(props.incident.status));
+const canUpload = computed(() => !isReadOnly.value && (user.value?.is_dpo || user.value?.is_it_staff));
+
+const canDeleteEvidence = (evidence) => {
+    if (isReadOnly.value) return false;
+    return Boolean(user.value?.is_dpo || evidence.uploaded_by === user.value?.id);
+};
+
+const deleteEvidence = (evidence) => {
+    if (!confirm(`Delete evidence "${evidence.file_name}"? This action cannot be undone.`)) {
+        return;
+    }
+    router.delete(
+        route('incidents.evidence.destroy', {
+            id: props.incident.id,
+            evidenceId: evidence.id,
+        }),
+        { preserveScroll: true }
+    );
+};
 
 const evidenceMode = ref('LOG');
 
@@ -88,7 +107,7 @@ const formatDate = (dateStr) => {
                         <input
                             id="evidence_file_input"
                             type="file"
-                            class="form-control"
+                            class="form-control file-input-control"
                             accept=".log,.txt,.csv,.json,.pdf"
                             @change="handleFileUpload"
                             required
@@ -107,10 +126,6 @@ const formatDate = (dateStr) => {
                             placeholder="Enter findings, server anomaly analysis, or observations..."
                             required
                         ></textarea>
-                    </div>
-
-                    <div class="privacy-notice">
-                        <strong>Privacy Protection:</strong> Sensitive identifiers (emails, phone numbers, citizen IDs) are masked automatically before saving.
                     </div>
 
                     <button type="submit" class="btn-submit" :disabled="evidenceForm.processing">
@@ -135,7 +150,17 @@ const formatDate = (dateStr) => {
                     <div v-for="evidence in incident.evidences" :key="evidence.id" class="evidence-item">
                         <div class="evidence-header">
                             <span class="evidence-name">{{ evidence.file_name }}</span>
-                            <span class="tag-badge tag-manual">{{ evidence.type === 'LOG' ? 'Log File' : 'Investigator Notes' }}</span>
+                            <div class="evidence-header-actions">
+                                <span class="tag-badge tag-manual">{{ evidence.type === 'LOG' ? 'Log File' : 'Investigator Notes' }}</span>
+                                <button
+                                    v-if="canDeleteEvidence(evidence)"
+                                    type="button"
+                                    class="btn-delete-evidence"
+                                    @click="deleteEvidence(evidence)"
+                                >
+                                    Delete
+                                </button>
+                            </div>
                         </div>
 
                         <div class="evidence-sub">
@@ -243,19 +268,29 @@ const formatDate = (dateStr) => {
     border-color: #2563EB;
     box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
 }
+.file-input-control {
+    padding: 6px 10px;
+}
+.file-input-control::file-selector-button,
+.file-input-control::-webkit-file-upload-button {
+    background: #0F172A;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 5px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 10px;
+    transition: background 0.15s ease;
+}
+.file-input-control::file-selector-button:hover,
+.file-input-control::-webkit-file-upload-button:hover {
+    background: #1E293B;
+}
 textarea.form-control {
     min-height: 80px;
     resize: vertical;
-}
-.privacy-notice {
-    font-size: 11px;
-    color: #475569;
-    background: #F1F5F9;
-    border: 1px solid #E2E8F0;
-    border-radius: 6px;
-    padding: 8px 10px;
-    margin-bottom: 14px;
-    line-height: 1.4;
 }
 .btn-submit {
     display: inline-flex;
@@ -293,7 +328,29 @@ textarea.form-control {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     margin-bottom: 4px;
+}
+.evidence-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.btn-delete-evidence {
+    background: #FFFFFF;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.btn-delete-evidence:hover {
+    background: #FEF2F2;
+    border-color: #DC2626;
 }
 .evidence-name {
     font-size: 13px;

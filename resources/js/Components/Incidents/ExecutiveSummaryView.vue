@@ -17,11 +17,11 @@ defineProps({
             <div>
                 <h2 class="exec-title">Ringkasan Eksekutif (Executive Summary)</h2>
                 <p class="exec-sub">
-                    Business impact &amp; regulatory compliance briefing prepared by the Data Protection Officer (UC-14).
+                    Business impact &amp; regulatory compliance briefing prepared by the Data Protection Officer.
                 </p>
             </div>
             <span v-if="executiveSummaryHtml" class="badge-final">
-                &check; Finalized Briefing (Read-Only)
+                Finalized Briefing (Read-Only)
             </span>
         </div>
 

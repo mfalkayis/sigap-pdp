@@ -14,34 +14,33 @@ const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const primaryHref = computed(() => (user.value ? route('dashboard') : route('login')));
 const upgradeHref = computed(() => {
-    if (!user.value) return route('login');
+    if (!user.value) return route('register');
     return user.value.is_dpo ? route('billing.index') : route('dashboard');
 });
 
-// Interactive live role lens on the compliance workbench section
 const activeRole = ref('dpo');
 
 const roleViews = {
     dpo: {
-        title: 'Data Protection Officer (DPO)',
-        summary: 'Confirm affected headcount, review AI-extracted milestones, approve or override statutory notifiability with written rationale, and finalize A4 regulatory reports.',
+        title: 'Data Protection Officer',
+        summary: 'Confirm affected headcount, review extracted milestones, finalize notifiability decisions, and export regulatory PDFs.',
         logSample: '2026-10-25 02:40:15 [ALERT] Export query on customer_accounts by u***@corp.sg (NIK 3201************)',
         milestone: 'Oct 25, 2026 02:40 — Unauthorized query executed on customer_accounts table',
-        decision: 'Notifiable (72h clock active) — 1,240 confirmed subjects, High Harm Score',
+        decision: 'Notifiable (72-hour clock active) — 1,240 confirmed subjects',
     },
     it: {
         title: 'Assigned IT Staff',
-        summary: 'Register newly discovered incidents and upload raw server logs or forensic narratives strictly on assigned investigations without accessing legal sign-off controls.',
-        logSample: '2026-10-25 01:14:02 [INGRESS] Port sweep & token replay detected on edge-gateway-02',
-        milestone: 'Oct 25, 2026 01:14 — Ingress anomaly uploaded & PII-masked automatically',
-        decision: 'Scoped access — Assigned to INC-2026-001 only; unassigned records remain sealed',
+        summary: 'Log newly discovered incidents and upload forensic server logs strictly on assigned investigations.',
+        logSample: '2026-10-25 01:14:02 [INGRESS] Port sweep and token replay detected on edge-gateway-02',
+        milestone: 'Oct 25, 2026 01:14 — Ingress anomaly uploaded and masked automatically',
+        decision: 'Scoped access — Assigned incidents only',
     },
     mgmt: {
         title: 'Executive Management',
-        summary: 'Monitor organization-wide compliance posture, active 72-hour countdowns, and read finalized executive briefings without raw forensic log noise.',
-        logSample: 'Executive briefing status: Finalized & locked by DPO (Revision #2)',
-        milestone: 'Containment verified — Affected credentials rotated, regulatory filing prepared',
-        decision: 'Read-only briefing — Business impact & statutory deadline visibility',
+        summary: 'Track compliance posture, active 72-hour deadlines, and finalized executive summaries in read-only mode.',
+        logSample: 'Executive briefing status: Finalized and locked by DPO (Revision #2)',
+        milestone: 'Containment verified — Affected credentials rotated and filing prepared',
+        decision: 'Read-only briefing — Business impact and deadline overview',
     },
 };
 </script>
@@ -50,7 +49,7 @@ const roleViews = {
     <Head title="SiGAP-PDP — Personal Data Breach Compliance Platform" />
 
     <div class="landing-shell">
-        <!-- Sticky Edge-Aligned Architectural Header -->
+        <!-- Sticky Minimalist Header -->
         <header class="top-bar">
             <div class="frame bar-inner">
                 <a href="#top" class="brand-mark">
@@ -66,160 +65,90 @@ const roleViews = {
                 </nav>
 
                 <div class="bar-actions">
-                    <Link :href="primaryHref" class="btn-solid">
-                        <span>{{ user ? 'Open dashboard' : 'Sign in' }}</span>
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="5" y1="12" x2="19" y2="12" />
-                            <polyline points="12 5 19 12 12 19" />
-                        </svg>
+                    <Link v-if="!user" :href="route('login')" class="nav-link">
+                        Sign in
+                    </Link>
+                    <Link :href="user ? route('dashboard') : route('register')" class="btn-solid">
+                        {{ user ? 'Open dashboard' : 'Get started' }}
                     </Link>
                 </div>
             </div>
         </header>
 
-        <!-- Split Architectural Hero (Fits within 1280 x 800) -->
         <main id="top">
-            <section class="section-band hero-band">
-                <div class="frame hero-grid">
-                    <div class="hero-copy">
-                        <h1 class="hero-heading">
-                            Breach reporting built for 72-hour mandates.
-                        </h1>
-                        <p class="hero-lead">
-                            Mask personal data, extract forensic timelines, and ship statutory reports on time.
-                        </p>
-                        <div class="hero-cta">
-                            <Link :href="primaryHref" class="btn-solid btn-lg">
-                                <span>{{ user ? 'Go to workspace' : 'Sign in to workspace' }}</span>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <line x1="5" y1="12" x2="19" y2="12" />
-                                    <polyline points="12 5 19 12 12 19" />
-                                </svg>
-                            </Link>
-                            <a href="#pricing" class="btn-outline btn-lg">
-                                Compare plans
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Bespoke Isometric Compliance Stack SVG (Inspired by Architectural Stack Reference) -->
-                    <div class="hero-diagram" aria-hidden="true">
-                        <svg class="iso-svg" viewBox="0 0 560 430" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Isometric Blueprint Floor Grid -->
-                            <g stroke="var(--sigap-hairline)" stroke-width="1">
-                                <line x1="60" y1="310" x2="340" y2="150" />
-                                <line x1="110" y1="340" x2="390" y2="180" />
-                                <line x1="160" y1="370" x2="440" y2="210" />
-                                <line x1="210" y1="400" x2="490" y2="240" />
-                                <line x1="160" y1="160" x2="450" y2="328" />
-                                <line x1="110" y1="190" x2="400" y2="358" />
-                                <line x1="60" y1="220" x2="350" y2="388" />
-                            </g>
-
-                            <!-- Isometric Circuit Traces to Role Nodes -->
-                            <path d="M275 305 L155 374" stroke="var(--sigap-crimson)" stroke-width="2" />
-                            <path d="M315 328 L195 397" stroke="var(--sigap-blue)" stroke-width="2" />
-                            <path d="M355 351 L235 420" stroke="var(--sigap-ink)" stroke-width="1.5" />
-
-                            <!-- Role Pill Badges on Isometric Floor -->
-                            <g transform="translate(72, 360)">
-                                <rect x="0" y="0" width="94" height="26" rx="13" fill="var(--sigap-crimson-wash)" stroke="var(--sigap-crimson)" stroke-width="1.25" />
-                                <text x="47" y="17" text-anchor="middle" fill="var(--sigap-crimson)" font-family="var(--sigap-font-mono)" font-size="10.5" font-weight="600">72h clock</text>
-                            </g>
-                            <g transform="translate(124, 388)">
-                                <rect x="0" y="0" width="96" height="26" rx="13" fill="var(--sigap-blue-wash)" stroke="var(--sigap-blue)" stroke-width="1.25" />
-                                <text x="48" y="17" text-anchor="middle" fill="var(--sigap-blue)" font-family="var(--sigap-font-mono)" font-size="10.5" font-weight="600">DPO sign-off</text>
-                            </g>
-
-                            <!-- Isometric Stack Block: Base Pedestal (Append-Only Audit Trail) -->
-                            <g>
-                                <polygon points="240,262 365,190 465,248 340,320" fill="var(--sigap-ink)" />
-                                <polygon points="240,262 340,320 340,350 240,292" fill="var(--sigap-ink)" />
-                                <polygon points="340,320 465,248 465,278 340,350" fill="var(--sigap-ink-body)" />
-                                <text x="366" y="315" transform="skewY(-30)" fill="var(--sigap-surface)" font-family="var(--sigap-font-mono)" font-size="10.5" font-weight="600">audit_logs (immutable)</text>
-                            </g>
-
-                            <!-- Isometric Stack Block: Middle Core (Statutory 72h Engine & PDF Dossier) -->
-                            <g>
-                                <polygon points="240,182 365,110 465,168 340,240" fill="var(--sigap-blue)" />
-                                <polygon points="240,182 340,240 340,308 240,250" fill="var(--sigap-ink)" stroke="var(--sigap-hairline-strong)" stroke-width="0.75" />
-                                <polygon points="340,240 465,168 465,236 340,308" fill="var(--sigap-blue)" />
-                                <text x="358" y="256" transform="skewY(-30)" fill="var(--sigap-surface)" font-family="var(--sigap-font-sans)" font-size="16" font-weight="800">SiGAP-PDP</text>
-                                <text x="358" y="274" transform="skewY(-30)" fill="var(--sigap-blue-wash)" font-family="var(--sigap-font-mono)" font-size="10" font-weight="500">PDPA 26D · UU PDP 46</text>
-                            </g>
-
-                            <!-- Isometric Stack Block: Upper Layer (PII Sanitizer + Gemini AI Extraction) -->
-                            <g>
-                                <polygon points="240,136 365,64 465,122 340,194" fill="var(--sigap-surface)" stroke="var(--sigap-ink)" stroke-width="1.5" />
-                                <polygon points="240,136 340,194 340,226 240,168" fill="var(--sigap-surface-tint)" stroke="var(--sigap-ink)" stroke-width="1.5" />
-                                <polygon points="340,194 465,122 465,154 340,226" fill="var(--sigap-surface)" stroke="var(--sigap-ink)" stroke-width="1.5" />
-                                <text x="356" y="198" transform="skewY(-30)" fill="var(--sigap-ink)" font-family="var(--sigap-font-mono)" font-size="10.5" font-weight="600">PII Mask + AI Timeline</text>
-                            </g>
-
-                            <!-- Top 3 Modular Cells (Logs, Assessment, A4 PDF) -->
-                            <g stroke="var(--sigap-ink)" stroke-width="1.25">
-                                <polygon points="256,126 294,104 326,122 288,144" fill="var(--sigap-blue-wash)" />
-                                <polygon points="298,101 336,79 368,97 330,119" fill="var(--sigap-emerald-wash)" />
-                                <polygon points="340,76 378,54 410,72 372,94" fill="var(--sigap-crimson-wash)" />
-                            </g>
-                        </svg>
+            <!-- Spacious Typographic Hero (No SVG clutter) -->
+            <section class="section-band">
+                <div class="frame hero-container">
+                    <h1 class="hero-heading">
+                        Breach reporting built for 72-hour mandates.
+                    </h1>
+                    <p class="hero-lead">
+                        Mask personal data before AI analysis, verify forensic timelines, and ship statutory reports on time.
+                    </p>
+                    <div class="hero-cta">
+                        <Link :href="user ? route('dashboard') : route('register')" class="btn-solid btn-lg">
+                            {{ user ? 'Go to workspace' : 'Create DPO account' }}
+                        </Link>
+                        <a href="#pricing" class="btn-outline btn-lg">
+                            Compare plans
+                        </a>
                     </div>
                 </div>
             </section>
 
-            <!-- Continuous 4-Cell Statutory Workflow Strip -->
+            <!-- 4-Step Workflow Strip -->
             <section id="workflow" class="section-band">
                 <div class="frame">
                     <div class="section-head">
-                        <h2 class="section-title">From raw server log to regulator filing in four gated steps.</h2>
+                        <h2 class="section-title">Four gated steps from raw log to filing.</h2>
                         <p class="section-sub">
-                            Every stage separates automated speed from human legal accountability.
+                            Automated speed paired with human legal sign-off.
                         </p>
                     </div>
 
                     <div class="workflow-grid">
                         <article class="workflow-cell">
                             <div class="step-tag">Step 1</div>
-                            <h3 class="cell-title">Ingest &amp; redact PII</h3>
+                            <h3 class="cell-title">Ingest and mask PII</h3>
                             <p class="cell-copy">
-                                IT Staff or DPOs upload CSV, TXT, or LOG evidence up to 10 MB. Emails, phone numbers, and identity numbers are masked before any AI call.
+                                Upload CSV, TXT, or LOG evidence. Sensitive identifiers are redacted automatically before AI analysis.
                             </p>
                         </article>
 
                         <article class="workflow-cell">
                             <div class="step-tag">Step 2</div>
-                            <h3 class="cell-title">Extract &amp; verify timeline</h3>
+                            <h3 class="cell-title">Verify chronology</h3>
                             <p class="cell-copy">
-                                AI extracts real anomaly timestamps into Pending Review milestones. The DPO verifies factual entries or rejects false positives.
+                                AI extracts real timestamps into Pending Review milestones for the DPO to verify or reject.
                             </p>
                         </article>
 
                         <article class="workflow-cell">
                             <div class="step-tag">Step 3</div>
-                            <h3 class="cell-title">Assess 72-hour mandate</h3>
+                            <h3 class="cell-title">Assess notifiability</h3>
                             <p class="cell-copy">
-                                Deterministic 500-subject rules combine with harm scoring. DPO approval activates the 72-hour statutory countdown and automated alerts.
+                                Combine 500-subject threshold rules with harm scoring to activate the 72-hour countdown.
                             </p>
                         </article>
 
                         <article class="workflow-cell">
                             <div class="step-tag">Step 4</div>
-                            <h3 class="cell-title">Finalize &amp; export PDF</h3>
+                            <h3 class="cell-title">Export official PDF</h3>
                             <p class="cell-copy">
-                                Generate regulator, data subject, and executive drafts with full revision history, export print-ready A4 PDFs, and record submission closure.
+                                Finalize regulator, individual, and executive reports with version history and A4 PDF export.
                             </p>
                         </article>
                     </div>
                 </div>
             </section>
 
-            <!-- Interactive Role Workbench Preview (Shows Real Product Anatomy) -->
+            <!-- Interactive Role Workbench -->
             <section id="workbench" class="section-band">
                 <div class="frame workbench-split">
                     <div class="workbench-controls">
                         <h2 class="section-title">Role-scoped access by design.</h2>
                         <p class="section-sub">
-                            Switch roles to inspect what each stakeholder sees and controls inside an active breach investigation.
+                            Each role sees only the controls and evidence required for their responsibility.
                         </p>
 
                         <div class="role-tabs" role="tablist" aria-label="Workspace roles">
@@ -280,18 +209,18 @@ const roleViews = {
                 </div>
             </section>
 
-            <!-- Architectural Two-Column Pricing Table (SRS Bab 2.6) -->
+            <!-- Pricing Comparison -->
             <section id="pricing" class="section-band">
                 <div class="frame">
                     <div class="section-head">
                         <h2 class="section-title">Predictable workspace plans.</h2>
                         <p class="section-sub">
-                            Start with full statutory PDPC reporting at zero cost, and expand capacity for 30 days whenever active incident volume grows.
+                            Start with core statutory reporting for free, or unlock unlimited capacity for 30 days.
                         </p>
                     </div>
 
                     <div class="pricing-grid">
-                        <!-- Free Tier -->
+                        <!-- Free Plan -->
                         <div class="plan-column">
                             <div class="plan-top">
                                 <h3 class="plan-name">{{ plans.free.name }}</h3>
@@ -336,12 +265,12 @@ const roleViews = {
                             </div>
                         </div>
 
-                        <!-- Premium Tier -->
+                        <!-- Premium Plan -->
                         <div class="plan-column plan-featured">
                             <div class="plan-top">
                                 <div class="plan-title-line">
                                     <h3 class="plan-name">{{ plans.premium.name }}</h3>
-                                    <span class="plan-tag">30-day pass · Non-recurring</span>
+                                    <span class="plan-tag">30-day pass</span>
                                 </div>
                                 <div class="plan-price-row">
                                     <span class="plan-price">{{ plans.premium.price_display }}</span>
@@ -353,12 +282,12 @@ const roleViews = {
 
                             <div class="quota-strip">
                                 <div class="quota-cell">
-                                    <span class="quota-num">{{ plans.premium.max_active_incidents }}</span>
-                                    <span class="quota-caption">active incidents max</span>
+                                    <span class="quota-num">Unlimited</span>
+                                    <span class="quota-caption">active incidents</span>
                                 </div>
                                 <div class="quota-cell">
-                                    <span class="quota-num">{{ plans.premium.max_active_users }}</span>
-                                    <span class="quota-caption">active accounts max</span>
+                                    <span class="quota-num">Unlimited</span>
+                                    <span class="quota-caption">active accounts</span>
                                 </div>
                             </div>
 
@@ -373,11 +302,7 @@ const roleViews = {
 
                             <div class="plan-cta">
                                 <Link :href="upgradeHref" class="btn-solid btn-block">
-                                    <span>{{ user ? 'Manage plan in workspace' : 'Sign in to upgrade' }}</span>
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <line x1="5" y1="12" x2="19" y2="12" />
-                                        <polyline points="12 5 19 12 12 19" />
-                                    </svg>
+                                    {{ user ? 'Manage plan in workspace' : 'Get started with Premium' }}
                                 </Link>
                             </div>
                         </div>
@@ -385,16 +310,16 @@ const roleViews = {
                 </div>
             </section>
 
-            <!-- FAQ & Statutory Disclaimer Section (UC-27 & RF-37) -->
+            <!-- FAQ Section -->
             <section id="faq" class="section-band">
                 <div class="frame faq-split">
                     <div class="faq-intro">
                         <h2 class="section-title">Frequently asked questions.</h2>
                         <p class="section-sub">
-                            Clear answers on AI boundaries, 72-hour statutory thresholds, PII masking, and plan quotas.
+                            AI boundaries, statutory thresholds, PII masking, and plan rules.
                         </p>
                         <div class="disclaimer-note">
-                            <strong>Regulatory notice:</strong> SiGAP-PDP provides advisory automation aligned with PDPA Section 26D and Law No. 27 of 2022 (UU PDP). Outputs do not constitute formal legal advice; final legal determination rests with your appointed DPO.
+                            <strong>Regulatory notice:</strong> SiGAP-PDP provides advisory automation aligned with PDPA Section 26D and Law No. 27 of 2022 (UU PDP). Outputs do not constitute formal legal advice.
                         </div>
                     </div>
 
@@ -405,7 +330,7 @@ const roleViews = {
             </section>
         </main>
 
-        <!-- Architectural Mast Footer -->
+        <!-- Footer -->
         <footer class="site-footer">
             <div class="frame footer-inner">
                 <div class="footer-brand">
@@ -414,7 +339,7 @@ const roleViews = {
                         <span class="wordmark">SiGAP-PDP</span>
                     </div>
                     <p class="footer-copy">
-                        Personal Data Breach Notification &amp; Compliance Automation Platform · v1.0 · Muhammad Farel Alkayis (11241053)
+                        Personal Data Breach Notification &amp; Compliance Platform — v1.0
                     </p>
                 </div>
 
@@ -430,8 +355,8 @@ const roleViews = {
 </template>
 
 <style scoped>
-/* Hallmark · v2.0.0 · shape: Architectural Blueprint · genre: modern-minimal · custom: laravel-grid-reference */
-/* critique: 1px hairline blueprint frame, isometric vector stack, tabular numerals, zero nested cards or AI gradients */
+/* Hallmark · v2.0.0 · shape: Architectural Blueprint · genre: modern-minimal */
+/* critique: generous breathing room, typographic hero without SVG clutter, 1px structural frame */
 
 .landing-shell {
     min-height: 100vh;
@@ -441,7 +366,7 @@ const roleViews = {
 }
 
 .frame {
-    max-width: 1200px;
+    max-width: 1180px;
     margin: 0 auto;
     border-left: 1px solid var(--sigap-hairline);
     border-right: 1px solid var(--sigap-hairline);
@@ -461,7 +386,7 @@ const roleViews = {
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    padding: 14px 32px;
+    padding: 16px 48px;
 }
 
 .brand-mark {
@@ -494,7 +419,13 @@ const roleViews = {
 .site-nav {
     display: flex;
     align-items: center;
-    gap: 28px;
+    gap: 32px;
+}
+
+.bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
 }
 
 .nav-link {
@@ -517,13 +448,13 @@ const roleViews = {
     justify-content: center;
     gap: 8px;
     border-radius: 6px;
-    padding: 9px 16px;
+    padding: 9px 18px;
     font-family: var(--sigap-font-sans);
     font-size: 13.5px;
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-solid {
@@ -549,14 +480,14 @@ const roleViews = {
 }
 
 .btn-lg {
-    padding: 12px 22px;
-    font-size: 14.5px;
+    padding: 13px 24px;
+    font-size: 15px;
 }
 
 .btn-block {
     width: 100%;
     box-sizing: border-box;
-    padding: 11px 18px;
+    padding: 12px 18px;
 }
 
 a:focus-visible,
@@ -570,24 +501,17 @@ button:focus-visible {
     border-bottom: 1px solid var(--sigap-hairline);
 }
 
-/* Hero (1280 x 800 fold-safe) */
-.hero-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    align-items: center;
-    gap: 32px;
-    padding: 56px 40px;
-}
-
-.hero-copy {
-    min-width: 0;
+/* Generous Typographic Hero */
+.hero-container {
+    padding: 104px 48px 96px 48px;
 }
 
 .hero-heading {
-    margin: 0 0 18px 0;
-    font-size: clamp(2.25rem, 4vw, 3.5rem);
+    margin: 0 0 22px 0;
+    max-width: 18ch;
+    font-size: clamp(2.5rem, 4.6vw, 4rem);
     font-weight: 800;
-    line-height: 1.08;
+    line-height: 1.06;
     letter-spacing: -0.035em;
     color: var(--sigap-ink);
     text-wrap: balance;
@@ -595,39 +519,27 @@ button:focus-visible {
 }
 
 .hero-lead {
-    margin: 0 0 28px 0;
-    max-width: 48ch;
-    font-size: 17px;
-    line-height: 1.55;
+    margin: 0 0 36px 0;
+    max-width: 54ch;
+    font-size: 18px;
+    line-height: 1.6;
     color: var(--sigap-ink-body);
 }
 
 .hero-cta {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-}
-
-.hero-diagram {
-    min-width: 0;
-    display: flex;
-    justify-content: center;
-}
-
-.iso-svg {
-    width: 100%;
-    max-width: 520px;
-    height: auto;
+    gap: 14px;
 }
 
 /* Section Headers */
 .section-head {
-    padding: 48px 40px 32px 40px;
+    padding: 72px 48px 40px 48px;
 }
 
 .section-title {
-    margin: 0 0 10px 0;
-    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    margin: 0 0 12px 0;
+    font-size: clamp(1.6rem, 2.5vw, 2.1rem);
     font-weight: 800;
     letter-spacing: -0.025em;
     color: var(--sigap-ink);
@@ -636,9 +548,9 @@ button:focus-visible {
 
 .section-sub {
     margin: 0;
-    max-width: 62ch;
-    font-size: 15.5px;
-    line-height: 1.6;
+    max-width: 58ch;
+    font-size: 16px;
+    line-height: 1.65;
     color: var(--sigap-ink-muted);
 }
 
@@ -650,7 +562,7 @@ button:focus-visible {
 }
 
 .workflow-cell {
-    padding: 28px 32px 36px 32px;
+    padding: 36px 36px 44px 36px;
     border-right: 1px solid var(--sigap-hairline);
 }
 
@@ -660,7 +572,7 @@ button:focus-visible {
 
 .step-tag {
     display: inline-block;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
     padding: 3px 9px;
     border-radius: 4px;
     background-color: var(--sigap-surface-tint);
@@ -671,16 +583,16 @@ button:focus-visible {
 }
 
 .cell-title {
-    margin: 0 0 8px 0;
-    font-size: 16px;
+    margin: 0 0 10px 0;
+    font-size: 16.5px;
     font-weight: 700;
     color: var(--sigap-ink);
 }
 
 .cell-copy {
     margin: 0;
-    font-size: 14px;
-    line-height: 1.6;
+    font-size: 14.5px;
+    line-height: 1.65;
     color: var(--sigap-ink-body);
 }
 
@@ -688,16 +600,16 @@ button:focus-visible {
 .workbench-split {
     display: grid;
     grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-    gap: 40px;
-    padding: 52px 40px;
+    gap: 56px;
+    padding: 80px 48px;
     align-items: center;
 }
 
 .role-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin: 24px 0 16px 0;
+    gap: 10px;
+    margin: 28px 0 20px 0;
 }
 
 .role-tab {
@@ -705,7 +617,7 @@ button:focus-visible {
     border: 1px solid var(--sigap-hairline-strong);
     color: var(--sigap-ink-body);
     border-radius: 6px;
-    padding: 8px 14px;
+    padding: 9px 15px;
     font-family: var(--sigap-font-sans);
     font-size: 13px;
     font-weight: 600;
@@ -721,8 +633,8 @@ button:focus-visible {
 
 .role-desc {
     margin: 0;
-    max-width: 56ch;
-    font-size: 14.5px;
+    max-width: 52ch;
+    font-size: 15px;
     line-height: 1.65;
     color: var(--sigap-ink-body);
 }
@@ -738,10 +650,10 @@ button:focus-visible {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 18px;
+    padding: 14px 20px;
     background-color: var(--sigap-ink);
     color: var(--sigap-surface);
-    font-size: 12.5px;
+    font-size: 13px;
 }
 
 .specimen-code {
@@ -755,35 +667,35 @@ button:focus-visible {
 }
 
 .specimen-body {
-    padding: 18px;
+    padding: 22px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 18px;
 }
 
 .specimen-label {
     font-size: 12px;
     font-weight: 600;
     color: var(--sigap-ink-muted);
-    margin-bottom: 4px;
+    margin-bottom: 6px;
 }
 
 .specimen-pre {
     margin: 0;
-    padding: 10px 12px;
+    padding: 12px 14px;
     border-radius: 6px;
     background-color: var(--sigap-surface);
     border: 1px solid var(--sigap-hairline);
     font-family: var(--sigap-font-mono);
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.55;
     color: var(--sigap-ink);
     overflow-x: auto;
 }
 
 .specimen-value {
-    font-size: 13.5px;
-    line-height: 1.5;
+    font-size: 14px;
+    line-height: 1.55;
     color: var(--sigap-ink-body);
 }
 
@@ -800,7 +712,7 @@ button:focus-visible {
 }
 
 .plan-column {
-    padding: 36px 40px 40px 40px;
+    padding: 48px;
     display: flex;
     flex-direction: column;
     border-right: 1px solid var(--sigap-hairline);
@@ -823,7 +735,7 @@ button:focus-visible {
 
 .plan-name {
     margin: 0;
-    font-size: 20px;
+    font-size: 21px;
     font-weight: 800;
     color: var(--sigap-ink);
 }
@@ -838,14 +750,14 @@ button:focus-visible {
 }
 
 .plan-price-row {
-    margin-top: 14px;
+    margin-top: 16px;
     display: flex;
     align-items: baseline;
     gap: 8px;
 }
 
 .plan-price {
-    font-size: 34px;
+    font-size: 36px;
     font-weight: 800;
     letter-spacing: -0.03em;
     color: var(--sigap-ink);
@@ -859,17 +771,17 @@ button:focus-visible {
 }
 
 .plan-intl {
-    margin-top: 4px;
-    font-size: 12.5px;
+    margin-top: 6px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--sigap-blue);
     font-variant-numeric: tabular-nums;
 }
 
 .plan-summary {
-    margin: 12px 0 20px 0;
-    font-size: 14px;
-    line-height: 1.6;
+    margin: 14px 0 24px 0;
+    font-size: 14.5px;
+    line-height: 1.65;
     color: var(--sigap-ink-body);
 }
 
@@ -878,36 +790,37 @@ button:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     border-top: 1px solid var(--sigap-hairline);
     border-bottom: 1px solid var(--sigap-hairline);
-    padding: 14px 0;
-    margin-bottom: 20px;
+    padding: 18px 0;
+    margin-bottom: 24px;
     gap: 16px;
 }
 
 .quota-cell {
     display: flex;
     flex-direction: column;
+    gap: 2px;
 }
 
 .quota-num {
     font-family: var(--sigap-font-mono);
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
     color: var(--sigap-ink);
     font-variant-numeric: tabular-nums;
 }
 
 .quota-caption {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--sigap-ink-muted);
 }
 
 .feature-list {
     list-style: none;
-    margin: 0 0 28px 0;
+    margin: 0 0 32px 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 11px;
+    gap: 13px;
     flex: 1;
 }
 
@@ -915,8 +828,8 @@ button:focus-visible {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 14.5px;
+    line-height: 1.55;
     color: var(--sigap-ink-body);
 }
 
@@ -926,7 +839,7 @@ button:focus-visible {
 
 .feat-icon {
     flex-shrink: 0;
-    margin-top: 2px;
+    margin-top: 3px;
 }
 
 .icon-check {
@@ -944,19 +857,19 @@ button:focus-visible {
 /* FAQ Split */
 .faq-split {
     display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: 48px;
-    padding: 52px 40px;
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+    gap: 56px;
+    padding: 80px 48px;
     align-items: start;
 }
 
 .disclaimer-note {
-    margin-top: 20px;
-    padding: 14px 16px;
+    margin-top: 24px;
+    padding: 16px 18px;
     border-radius: 6px;
     border: 1px solid var(--sigap-hairline);
     background-color: var(--sigap-surface-subtle);
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.6;
     color: var(--sigap-ink-body);
 }
@@ -971,7 +884,7 @@ button:focus-visible {
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    padding: 28px 40px;
+    padding: 36px 48px;
     flex-wrap: wrap;
 }
 
@@ -984,7 +897,7 @@ button:focus-visible {
 .footer-links {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 28px;
 }
 
 .footer-links a {
@@ -999,7 +912,6 @@ button:focus-visible {
 }
 
 @media (max-width: 1024px) {
-    .hero-grid,
     .workbench-split,
     .faq-split {
         grid-template-columns: minmax(0, 1fr);
@@ -1034,7 +946,7 @@ button:focus-visible {
     }
 
     .bar-inner,
-    .hero-grid,
+    .hero-container,
     .section-head,
     .workbench-split,
     .plan-column,

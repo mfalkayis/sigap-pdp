@@ -61,7 +61,7 @@ class UserController extends Controller
             );
 
             return redirect()->route('users.index')
-                ->with('error', "Active user account quota reached ({$usage['active_users']}/{$usage['max_active_users']} on {$usage['plan_label']}). Upgrade to Premium to add up to 15 users.");
+                ->with('error', "Active user account quota reached ({$usage['active_users']}/{$usage['max_active_users']} on {$usage['plan_label']}). Upgrade to Premium for unlimited user accounts.");
         }
 
         $created = User::create([
@@ -84,7 +84,7 @@ class UserController extends Controller
     }
 
     /**
-     * Mengubah nama atau role akun pengguna (UC-15).
+     * Mengubah nama atau role akun pengguna (email dikunci sebagai identitas akun).
      */
     public function update(Request $request, int $id): RedirectResponse
     {
@@ -92,10 +92,7 @@ class UserController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($target->id)],
             'role' => ['required', Rule::enum(UserRole::class)],
-        ], [
-            'email.unique' => 'This email is already registered.',
         ]);
 
         // Proteksi SRS UC-15: minimal harus ada 1 DPO aktif

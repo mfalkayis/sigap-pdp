@@ -78,6 +78,11 @@ const fillAccount = (email) => {
                 </button>
             </form>
 
+            <div class="register-prompt">
+                New organization?
+                <Link :href="route('register')" class="register-link">Create a DPO account</Link>
+            </div>
+
             <div class="quick-accounts">
                 <div class="quick-title">Quick Demo Login (RBAC)</div>
                 <div class="role-chips">
@@ -216,9 +221,24 @@ const fillAccount = (email) => {
     line-height: 1.5;
 }
 .quick-accounts {
-    margin-top: 24px;
-    padding-top: 20px;
+    margin-top: 18px;
+    padding-top: 18px;
     border-top: 1px solid #F1F5F9;
+}
+.register-prompt {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #64748B;
+}
+.register-link {
+    color: #2563EB;
+    font-weight: 700;
+    text-decoration: none;
+    margin-left: 4px;
+}
+.register-link:hover {
+    text-decoration: underline;
 }
 .quick-title {
     font-size: 11px;

@@ -18,10 +18,12 @@ Route::get('/', [LandingController::class, 'welcome'])->name('home');
 // Endpoint Publik Webhook Midtrans (UC-24 - Diverifikasi via SHA-512 Signature)
 Route::post('/webhooks/midtrans', [BillingController::class, 'webhook'])->name('webhooks.midtrans');
 
-// Autentikasi Pengguna (UC-01 & UC-02)
+// Autentikasi & Registrasi Pengguna
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+    Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 });
 
 // Area Terproteksi (Login Diperlukan)
@@ -38,6 +40,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/incidents', [IncidentController::class, 'store'])->name('incidents.store');
         Route::put('/incidents/{id}', [IncidentController::class, 'update'])->whereNumber('id')->name('incidents.update');
         Route::post('/incidents/{id}/evidence', [EvidenceController::class, 'store'])->whereNumber('id')->name('incidents.evidence.store');
+        Route::delete('/incidents/{id}/evidence/{evidenceId}', [EvidenceController::class, 'destroy'])->whereNumber(['id', 'evidenceId'])->name('incidents.evidence.destroy');
         Route::post('/incidents/{id}/timeline', [IncidentController::class, 'storeTimeline'])->whereNumber('id')->name('incidents.timeline.store');
         Route::put('/incidents/{id}/timeline/{timelineId}', [IncidentController::class, 'updateTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.update');
     });

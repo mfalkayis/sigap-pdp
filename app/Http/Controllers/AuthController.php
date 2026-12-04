@@ -16,11 +16,55 @@ use Inertia\Response as InertiaResponse;
 class AuthController extends Controller
 {
     /**
-     * Menampilkan form login (UC-01).
+     * Menampilkan form login.
      */
     public function showLoginForm(): InertiaResponse
     {
         return Inertia::render('Auth/Login');
+    }
+
+    /**
+     * Menampilkan form registrasi akun DPO baru.
+     */
+    public function showRegisterForm(): InertiaResponse
+    {
+        return Inertia::render('Auth/Register');
+    }
+
+    /**
+     * Memproses pendaftaran akun DPO baru menggunakan email asli.
+     */
+    public function register(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'email.unique' => 'This email is already registered.',
+        ]);
+
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+            'role' => \App\Enums\UserRole::DPO,
+            'is_active' => true,
+        ]);
+
+        \App\Services\AuditLogger::record(
+            action: 'user_registered',
+            entityType: 'User',
+            entityId: $user->id,
+            detail: ['email' => $user->email, 'role' => $user->role->value],
+            actorId: $user->id
+        );
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('dashboard')
+            ->with('success', "Welcome to SiGAP-PDP, {$user->name}. Your DPO workspace is ready.");
     }
 
     /**

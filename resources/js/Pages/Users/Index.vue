@@ -27,7 +27,6 @@ const createForm = useForm({
 
 const editForm = useForm({
     name: '',
-    email: '',
     role: '',
 });
 
@@ -48,7 +47,6 @@ const submitCreate = () => {
 const openEdit = (u) => {
     editingUser.value = u;
     editForm.name = u.name;
-    editForm.email = u.email;
     editForm.role = u.role;
     editForm.clearErrors();
 };
@@ -105,9 +103,6 @@ const rolePillClass = (role) => {
         <div class="page-header">
             <div>
                 <h1 class="page-title">User Access &amp; Role Management</h1>
-                <p class="page-subtitle">
-                    Manage authorized personnel accounts, RBAC roles, and security credentials (UC-15).
-                </p>
             </div>
             <button type="button" class="btn-primary" @click="showCreateModal = true">
                 + Add User Account
@@ -213,8 +208,7 @@ const rolePillClass = (role) => {
                     </div>
                     <div class="form-group">
                         <label>Official Email</label>
-                        <input v-model="editForm.email" type="email" required />
-                        <div v-if="editForm.errors.email" class="field-error">{{ editForm.errors.email }}</div>
+                        <input :value="editingUser.email" type="email" disabled class="input-readonly" />
                     </div>
                     <div class="form-group">
                         <label>Assigned Role</label>
@@ -446,6 +440,11 @@ const rolePillClass = (role) => {
     border-radius: 6px;
     font-size: 13px;
     box-sizing: border-box;
+}
+.form-group input.input-readonly {
+    background: #F8FAFC;
+    color: #64748B;
+    cursor: not-allowed;
 }
 .field-error {
     color: #DC2626;

@@ -230,4 +230,24 @@ class BillingAndMidtransTest extends TestCase
         $this->assertEquals(SubscriptionPlan::FREE, $sub->fresh()->plan);
         $this->assertDatabaseHas('audit_logs', ['action' => 'subscription_expired']);
     }
+
+    /**
+     * Paket Premium tidak membatasi jumlah insiden aktif maupun akun pengguna aktif (Unlimited).
+     */
+    public function test_premium_plan_provides_unlimited_incident_and_user_quotas(): void
+    {
+        $sub = $this->subscriptionService->currentSubscription($this->dpo);
+        $sub->update([
+            'plan' => SubscriptionPlan::PREMIUM,
+            'started_at' => now(),
+            'ends_at' => now()->addDays(30),
+        ]);
+
+        $usage = $this->subscriptionService->usageSummary($this->dpo);
+        $this->assertTrue($usage['is_premium']);
+        $this->assertNull($usage['max_active_incidents']);
+        $this->assertNull($usage['max_active_users']);
+        $this->assertTrue($this->subscriptionService->canCreateActiveIncident($this->dpo));
+        $this->assertTrue($this->subscriptionService->canActivateOrCreateUser($this->dpo));
+    }
 }

@@ -79,20 +79,20 @@ const getPiiBadge = (involvement) => {
             </div>
         </div>
 
-        <!-- UC-19: 72-Hour Regulatory Deadline Warning Banner -->
+        <!-- 72-Hour Regulatory Deadline Warning Banner -->
         <div v-if="urgentIncidents.length > 0" class="deadline-banner">
             <div class="banner-title">
-                &#9888; Regulatory Notification Deadline Alert (72-Hour PDPA Mandate)
+                Regulatory Notification Deadline Alert
             </div>
             <div class="banner-list">
                 <div v-for="item in urgentIncidents" :key="item.id" class="banner-row">
-                    <span>
-                        <strong>{{ item.code }}</strong> — {{ item.title }}:
-                        <strong v-if="item.is_overdue" class="text-red">OVERDUE (Deadline Passed)</strong>
-                        <strong v-else>{{ item.remaining_hours }}h remaining</strong>
-                    </span>
-                    <Link :href="route('incidents.show', item.id)" class="banner-link">
-                        Open Incident &rarr;
+                    <div class="banner-info">
+                        <span class="banner-code">{{ item.code }}</span>
+                        <span v-if="item.is_overdue" class="banner-time banner-overdue">Overdue</span>
+                        <span v-else class="banner-time">{{ item.remaining_hours }}h remaining</span>
+                    </div>
+                    <Link :href="route('incidents.show', item.id)" class="banner-btn">
+                        Open Incident
                     </Link>
                 </div>
             </div>
@@ -468,35 +468,65 @@ const getPiiBadge = (involvement) => {
 .deadline-banner {
     background: #FEF2F2;
     border: 1px solid #FECACA;
-    border-left: 4px solid #DC2626;
     border-radius: 8px;
-    padding: 14px 18px;
+    padding: 16px 20px;
     margin-bottom: 24px;
 }
 .banner-title {
     font-size: 13px;
     font-weight: 800;
     color: #991B1B;
-    margin-bottom: 8px;
+    margin-bottom: 12px;
 }
 .banner-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 .banner-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12.5px;
-    color: #7F1D1D;
+    gap: 16px;
+    padding: 8px 12px;
+    background: #FFFFFF;
+    border: 1px solid #FEE2E2;
+    border-radius: 6px;
 }
-.banner-link {
+.banner-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.banner-code {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 13px;
     font-weight: 700;
-    color: #DC2626;
-    text-decoration: none;
+    color: #0F172A;
 }
-.banner-link:hover {
-    text-decoration: underline;
+.banner-time {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #991B1B;
+}
+.banner-overdue {
+    color: #DC2626;
+    font-weight: 700;
+}
+.banner-btn {
+    display: inline-block;
+    background: #FFFFFF;
+    border: 1px solid #DC2626;
+    color: #DC2626;
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.banner-btn:hover {
+    background: #DC2626;
+    color: #FFFFFF;
 }
 </style>

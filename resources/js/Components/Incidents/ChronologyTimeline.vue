@@ -146,10 +146,10 @@ const rejectEntry = (entryId) => {
                                     {{ entry.origin === 'AI' ? 'AI Assisted' : 'Manual' }}
                                 </span>
                                 <span v-if="entry.verification_status === 'VERIFIED'" class="tag-badge tag-verified">
-                                    ✓ Verified
+                                    Verified
                                 </span>
                                 <span v-else-if="entry.verification_status === 'REJECTED'" class="tag-badge tag-manual" style="color: #DC2626;">
-                                    ✗ Rejected
+                                    Rejected
                                 </span>
                                 <span v-else class="tag-badge tag-pending">
                                     Pending Review
@@ -171,7 +171,7 @@ const rejectEntry = (entryId) => {
                                         @click="verifyEntry(entry.id)"
                                         title="Verify this milestone as factual"
                                     >
-                                        ✓ Verify
+                                        Verify
                                     </button>
                                     <button
                                         v-if="isDpo && entry.verification_status !== 'VERIFIED' && entry.verification_status !== 'REJECTED'"
@@ -180,7 +180,7 @@ const rejectEntry = (entryId) => {
                                         @click="rejectEntry(entry.id)"
                                         title="Reject as false positive"
                                     >
-                                        ✗ Reject
+                                        Reject
                                     </button>
                                 </div>
                             </div>

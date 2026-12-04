@@ -161,9 +161,8 @@ const scoreBadgeClass = computed(() => {
                     <button
                         v-if="isDpo"
                         type="button"
-                        class="btn-override-toggle"
+                        class="btn-inline-edit"
                         @click="toggleConfirmForm"
-                        style="padding: 6px 12px; font-size: 11px;"
                     >
                         {{ incident.confirmed_affected === null ? 'Set Count' : (showConfirmForm ? 'Cancel' : 'Edit') }}
                     </button>
@@ -322,14 +321,14 @@ const scoreBadgeClass = computed(() => {
                             class="btn-approve"
                             @click="submitApprove(latestAssessment.id)"
                         >
-                            &check; Approve Recommendation
+                            Approve Recommendation
                         </button>
                         <button
                             type="button"
                             class="btn-override-toggle"
                             @click="showOverrideBox = !showOverrideBox"
                         >
-                            Override Decision...
+                            Override Decision
                         </button>
                     </div>
 
@@ -575,25 +574,43 @@ textarea.form-control {
 .btn-approve:hover {
     background: #15803D;
 }
-.btn-override-toggle {
-    background: transparent;
+.btn-inline-edit {
+    background: #FFFFFF;
     border: 1px solid #CBD5E1;
-    color: #475569;
-    padding: 8px 14px;
+    color: #334155;
+    padding: 6px 12px;
     border-radius: 6px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
 }
-.btn-override-toggle:hover {
+.btn-inline-edit:hover {
     background: #F1F5F9;
     color: #0F172A;
 }
+.btn-override-toggle {
+    background: #FFF7ED;
+    border: 1px solid #F59E0B;
+    color: #C2410C;
+    padding: 9px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.btn-override-toggle:hover {
+    background: #FFEDD5;
+    border-color: #D97706;
+    color: #9A3412;
+}
 .override-box {
     margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid #E2E8F0;
+    padding: 14px;
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: 6px;
 }
 .desc-box {
     background: #F8FAFC;

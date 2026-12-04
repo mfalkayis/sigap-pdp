@@ -24,9 +24,37 @@ class LandingAndFaqTest extends TestCase
             ->where('plans.free.price_idr', 0)
             ->where('plans.free.max_active_incidents', 3)
             ->where('plans.premium.price_idr', 199000)
-            ->where('plans.premium.max_active_incidents', 20)
-            ->where('plans.premium.max_active_users', 15)
+            ->where('plans.premium.max_active_incidents', null)
+            ->where('plans.premium.max_active_users', null)
         );
+    }
+
+    /**
+     * Skenario 1b: Pengunjung publik dapat mendaftar akun DPO baru melalui /register.
+     */
+    public function test_guest_can_register_new_dpo_account(): void
+    {
+        $this->get('/register')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Auth/Register'));
+
+        $response = $this->post('/register', [
+            'name' => 'Farel DPO Baru',
+            'email' => 'farel.dpo@company.com',
+            'password' => 'StrongPass123',
+            'password_confirmation' => 'StrongPass123',
+        ]);
+
+        $response->assertRedirect('/dashboard');
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', [
+            'email' => 'farel.dpo@company.com',
+            'role' => UserRole::DPO->value,
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'user_registered',
+        ]);
     }
 
     /**

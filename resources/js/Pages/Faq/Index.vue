@@ -15,7 +15,7 @@ defineProps({
         <header class="page-head">
             <h1 class="page-title">Compliance Guide, AI Boundaries &amp; FAQ</h1>
             <p class="page-lead">
-                Operational reference on statutory 72-hour breach reporting, advisory AI boundaries, PII masking, and workspace quotas (UC-27 / RF-37).
+                Operational reference on statutory 72-hour breach reporting, advisory AI boundaries, PII masking, and workspace quotas.
             </p>
         </header>
 
@@ -36,10 +36,6 @@ defineProps({
                     <div class="meta-row">
                         <dt>Platform version</dt>
                         <dd>SiGAP-PDP v1.0</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Plan tiers</dt>
-                        <dd>{{ plans.free.price_display }} / {{ plans.premium.price_display }} (30d)</dd>
                     </div>
                     <div class="meta-row">
                         <dt>Author</dt>

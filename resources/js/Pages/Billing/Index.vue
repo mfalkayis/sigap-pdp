@@ -123,9 +123,6 @@ const formatDateTime = (dateStr) => {
         <header class="billing-head">
             <div>
                 <h1 class="page-title">Subscription Plan &amp; Billing</h1>
-                <p class="page-lead">
-                    Monitor active investigation capacity, user account limits, and 30-day Midtrans Premium passes (UC-22 to UC-26).
-                </p>
             </div>
 
             <button
@@ -134,7 +131,7 @@ const formatDateTime = (dateStr) => {
                 :disabled="checkoutForm.processing"
                 @click="startCheckout"
             >
-                {{ usage.is_premium ? 'Extend Premium (+30 days)' : 'Upgrade to Premium — IDR 199,000' }}
+                {{ usage.is_premium ? 'Extend Premium' : 'Upgrade to Premium — IDR 199,000' }}
             </button>
         </header>
 
@@ -155,12 +152,14 @@ const formatDateTime = (dateStr) => {
                     <div class="meter-item">
                         <div class="meter-row">
                             <span class="meter-label">Active breach investigations</span>
-                            <span class="meter-count">{{ usage.active_incidents }} / {{ usage.max_active_incidents }}</span>
+                            <span class="meter-count">
+                                {{ usage.active_incidents }} / {{ usage.max_active_incidents === null ? 'Unlimited' : usage.max_active_incidents }}
+                            </span>
                         </div>
                         <div class="meter-track">
                             <div
-                                class="meter-fill"
-                                :style="{ width: `${Math.min(100, (usage.active_incidents / usage.max_active_incidents) * 100)}%` }"
+                                :class="['meter-fill', { unlimited: usage.max_active_incidents === null }]"
+                                :style="{ width: usage.max_active_incidents === null ? '100%' : `${Math.min(100, (usage.active_incidents / usage.max_active_incidents) * 100)}%` }"
                             ></div>
                         </div>
                     </div>
@@ -168,12 +167,14 @@ const formatDateTime = (dateStr) => {
                     <div class="meter-item">
                         <div class="meter-row">
                             <span class="meter-label">Active user accounts (all roles)</span>
-                            <span class="meter-count">{{ usage.active_users }} / {{ usage.max_active_users }}</span>
+                            <span class="meter-count">
+                                {{ usage.active_users }} / {{ usage.max_active_users === null ? 'Unlimited' : usage.max_active_users }}
+                            </span>
                         </div>
                         <div class="meter-track">
                             <div
-                                class="meter-fill"
-                                :style="{ width: `${Math.min(100, (usage.active_users / usage.max_active_users) * 100)}%` }"
+                                :class="['meter-fill', { unlimited: usage.max_active_users === null }]"
+                                :style="{ width: usage.max_active_users === null ? '100%' : `${Math.min(100, (usage.active_users / usage.max_active_users) * 100)}%` }"
                             ></div>
                         </div>
                     </div>
@@ -184,9 +185,9 @@ const formatDateTime = (dateStr) => {
             <div class="compare-panel">
                 <h2 class="sub-heading">Premium 30-Day Pass — IDR 199,000</h2>
                 <ul class="perk-list">
-                    <li>Expands active breach capacity from 3 to 20 simultaneous investigations</li>
-                    <li>Expands active team accounts from 3 to 15 personnel</li>
-                    <li>Unlocks AI-drafted Individual Notifications (UC-08) and AI Executive Summaries (UC-09)</li>
+                    <li>Unlimited simultaneous active breach investigations</li>
+                    <li>Unlimited active team accounts across all roles</li>
+                    <li>Unlocks AI-drafted Individual Notifications and AI Executive Summaries</li>
                     <li>Non-recurring 30-day pass; renewing while active adds 30 days to your current expiry</li>
                 </ul>
             </div>
@@ -436,6 +437,9 @@ const formatDateTime = (dateStr) => {
     height: 100%;
     background-color: var(--sigap-blue);
     border-radius: 999px;
+}
+.meter-fill.unlimited {
+    background-color: var(--sigap-emerald);
 }
 .sub-heading {
     margin: 0;

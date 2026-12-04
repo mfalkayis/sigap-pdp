@@ -230,4 +230,49 @@ class UserAndAssignmentTest extends TestCase
                 ->where('executiveSummaryHtml', fn ($html) => is_string($html) && str_contains($html, 'Board Executive Briefing'))
             );
     }
+
+    /**
+     * Edit User hanya mengubah Name dan Role; email tidak dapat diubah.
+     */
+    public function test_user_update_locks_email_and_only_updates_name_and_role(): void
+    {
+        $originalEmail = $this->itStaff->email;
+
+        $this->actingAs($this->dpo)
+            ->put("/users/{$this->itStaff->id}", [
+                'name' => 'Updated IT Staff Name',
+                'email' => 'hacked-email@example.com',
+                'role' => UserRole::MANAGEMENT->value,
+            ])
+            ->assertRedirect('/users');
+
+        $this->itStaff->refresh();
+        $this->assertEquals('Updated IT Staff Name', $this->itStaff->name);
+        $this->assertEquals(UserRole::MANAGEMENT, $this->itStaff->role);
+        $this->assertEquals($originalEmail, $this->itStaff->email);
+    }
+
+    /**
+     * DPO dapat menghapus bukti yang salah unggah dan tercatat di audit_logs.
+     */
+    public function test_dpo_can_delete_uploaded_evidence(): void
+    {
+        $this->actingAs($this->dpo)->post("/incidents/{$this->incident->id}/evidence", [
+            'type' => 'NARRATIVE',
+            'narrative_content' => 'Mistakenly uploaded note.',
+        ])->assertRedirect("/incidents/{$this->incident->id}");
+
+        $evidence = $this->incident->evidences()->first();
+        $this->assertNotNull($evidence);
+
+        $this->actingAs($this->dpo)
+            ->delete("/incidents/{$this->incident->id}/evidence/{$evidence->id}")
+            ->assertRedirect("/incidents/{$this->incident->id}");
+
+        $this->assertDatabaseMissing('evidences', ['id' => $evidence->id]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'evidence_deleted',
+            'incident_id' => $this->incident->id,
+        ]);
+    }
 }

@@ -116,7 +116,12 @@ class SubscriptionService
     public function canCreateActiveIncident(): bool
     {
         $sub = $this->currentSubscription();
-        return $this->countActiveIncidents() < $sub->plan->maxActiveIncidents();
+        $max = $sub->plan->maxActiveIncidents();
+        if ($max === null) {
+            return true;
+        }
+
+        return $this->countActiveIncidents() < $max;
     }
 
     /**
@@ -125,7 +130,12 @@ class SubscriptionService
     public function canActivateOrCreateUser(): bool
     {
         $sub = $this->currentSubscription();
-        return $this->countActiveUsers() < $sub->plan->maxActiveUsers();
+        $max = $sub->plan->maxActiveUsers();
+        if ($max === null) {
+            return true;
+        }
+
+        return $this->countActiveUsers() < $max;
     }
 
     /**

@@ -28,6 +28,21 @@ const applyFilter = () => {
     );
 };
 
+const formatAction = (action) => {
+    if (!action) return '-';
+    return String(action)
+        .split('_')
+        .filter(Boolean)
+        .map((word) => {
+            const upper = word.toUpperCase();
+            if (['AI', 'DPO', 'PDPC', 'PII', 'IT'].includes(upper)) {
+                return upper;
+            }
+            return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+        })
+        .join(' ');
+};
+
 const formatDateTime = (dateStr) => {
     if (!dateStr) return '-';
     return new Date(dateStr).toLocaleString('en-US', {
@@ -43,20 +58,17 @@ const formatDateTime = (dateStr) => {
 </script>
 
 <template>
-    <AppLayout title="Immutable Compliance Audit Logs">
+    <AppLayout title="Audit Log">
         <div class="page-header">
             <div>
-                <h1 class="page-title">Immutable Compliance Audit Trail</h1>
-                <p class="page-subtitle">
-                    Append-only forensic registry of regulatory decisions, AI overrides, and account actions (RF-21 / SDD 3.5.10).
-                </p>
+                <h1 class="page-title">Audit Log</h1>
             </div>
 
             <div class="filter-box">
                 <select v-model="selectedAction" @change="applyFilter">
                     <option value="">All Recorded Actions</option>
                     <option v-for="act in availableActions" :key="act" :value="act">
-                        {{ act }}
+                        {{ formatAction(act) }}
                     </option>
                 </select>
             </div>
@@ -82,7 +94,7 @@ const formatDateTime = (dateStr) => {
                             <div class="actor-sub">{{ item.actor?.email || 'automated' }}</div>
                         </td>
                         <td>
-                            <span class="action-pill">{{ item.action }}</span>
+                            <span class="action-pill">{{ formatAction(item.action) }}</span>
                         </td>
                         <td class="font-mono">
                             {{ item.entity_type }} <span v-if="item.entity_id">#{{ item.entity_id }}</span>
@@ -197,11 +209,11 @@ const formatDateTime = (dateStr) => {
     display: inline-block;
     background: #EEF2FF;
     color: #4338CA;
-    font-family: ui-monospace, SFMono-Regular, monospace;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 700;
-    padding: 3px 8px;
+    padding: 3px 9px;
     border-radius: 4px;
+    white-space: nowrap;
 }
 .incident-link {
     font-family: ui-monospace, SFMono-Regular, monospace;

@@ -15,19 +15,19 @@ enum SubscriptionPlan: string
         };
     }
 
-    public function maxActiveIncidents(): int
+    public function maxActiveIncidents(): ?int
     {
         return match ($this) {
             self::FREE => 3,
-            self::PREMIUM => 20,
+            self::PREMIUM => null, // Unlimited
         };
     }
 
-    public function maxActiveUsers(): int
+    public function maxActiveUsers(): ?int
     {
         return match ($this) {
             self::FREE => 3,
-            self::PREMIUM => 15,
+            self::PREMIUM => null, // Unlimited
         };
     }
 }

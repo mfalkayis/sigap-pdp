@@ -79,13 +79,7 @@ const roleBadgeClass = computed(() => {
             </div>
 
             <div class="user-nav" v-if="user">
-                <span
-                    v-if="subscription"
-                    :class="['plan-nav-pill', subscription.is_premium ? 'pill-nav-premium' : 'pill-nav-free']"
-                >
-                    {{ subscription.is_premium ? 'Premium' : 'Free' }}
-                </span>
-                <!-- Lonceng Notifikasi In-App (UC-19 & UC-26) -->
+                <!-- Lonceng Notifikasi In-App -->
                 <div class="notif-wrapper">
                     <button
                         type="button"
@@ -135,10 +129,23 @@ const roleBadgeClass = computed(() => {
                 </div>
 
                 <span class="user-name">{{ user.name }}</span>
-                <span :class="['role-badge', roleBadgeClass]">{{ user.role_label || user.role }}</span>
                 <button type="button" @click="logout" class="btn-logout">
                     Sign Out
                 </button>
+                <Link
+                    v-if="subscription && user.is_dpo"
+                    :href="route('billing.index')"
+                    :class="['plan-nav-pill', subscription.is_premium ? 'pill-nav-premium' : 'pill-nav-free']"
+                    title="Manage subscription plan"
+                >
+                    {{ subscription.is_premium ? 'Premium' : 'Free' }}
+                </Link>
+                <span
+                    v-else-if="subscription"
+                    :class="['plan-nav-pill', subscription.is_premium ? 'pill-nav-premium' : 'pill-nav-free']"
+                >
+                    {{ subscription.is_premium ? 'Premium' : 'Free' }}
+                </span>
             </div>
         </header>
 

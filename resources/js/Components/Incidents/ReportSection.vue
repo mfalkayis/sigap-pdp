@@ -160,7 +160,6 @@ const formatDate = (dateStr) => {
         <!-- Card Header -->
         <div class="card-header">
             <div class="header-title">
-                <span class="header-icon">📑</span>
                 <div>
                     <h3 class="title-text">Compliance Reports & Notifications</h3>
                     <p class="subtitle-text">Statutory reporting drafts, individual notices, and executive summaries</p>
@@ -169,7 +168,7 @@ const formatDate = (dateStr) => {
 
             <!-- Status Penutupan / Completed Badge -->
             <div v-if="incident.status === 'COMPLETED'" class="badge-completed">
-                ✓ Incident Closed & Submitted
+                Incident Closed & Submitted
             </div>
         </div>
 
@@ -180,7 +179,7 @@ const formatDate = (dateStr) => {
                 :class="['tab-btn', { active: activeTab === 'PDPC' }]"
                 @click="activeTab = 'PDPC'"
             >
-                🏛️ Regulator Report (PDPC)
+                Regulator Report (PDPC)
                 <span v-if="(incident.report_drafts || []).some(d => d.type === 'PDPC')" class="dot-indicator"></span>
             </button>
             <button
@@ -188,7 +187,7 @@ const formatDate = (dateStr) => {
                 :class="['tab-btn', { active: activeTab === 'INDIVIDUAL' }]"
                 @click="activeTab = 'INDIVIDUAL'"
             >
-                📩 Individual Notice
+                Individual Notice
                 <span v-if="(incident.report_drafts || []).some(d => d.type === 'INDIVIDUAL')" class="dot-indicator"></span>
             </button>
             <button
@@ -196,7 +195,7 @@ const formatDate = (dateStr) => {
                 :class="['tab-btn', { active: activeTab === 'EXECUTIVE' }]"
                 @click="activeTab = 'EXECUTIVE'"
             >
-                📊 Executive Summary
+                Executive Summary
                 <span v-if="(incident.report_drafts || []).some(d => d.type === 'EXECUTIVE')" class="dot-indicator"></span>
             </button>
         </div>
@@ -205,7 +204,6 @@ const formatDate = (dateStr) => {
         <div class="tab-body">
             <!-- 1. Kondisi: Draf Belum Dibuat -->
             <div v-if="!currentDraft" class="empty-draft-box">
-                <div class="empty-icon">📝</div>
                 <h4 class="empty-title">No {{ activeTab }} Draft Generated Yet</h4>
 
                 <!-- Jika Memenuhi Syarat Regulasi -->
@@ -236,7 +234,7 @@ const formatDate = (dateStr) => {
                             :href="route('billing.index')"
                             class="btn-secondary"
                         >
-                            &#128274; Upgrade to Premium (AI Draft)
+                            Upgrade to Premium (AI Draft)
                         </Link>
                     </div>
                     <p v-else class="role-notice">
@@ -246,7 +244,7 @@ const formatDate = (dateStr) => {
 
                 <!-- Jika Tidak Memenuhi Syarat Regulasi -->
                 <div v-else class="ineligible-box">
-                    <div class="ineligible-warning">⚠️ Statutory Prerequisite Required</div>
+                    <div class="ineligible-warning">Statutory Prerequisite Required</div>
                     <p class="ineligible-text">{{ tabEligibility[activeTab].reason }}</p>
                 </div>
             </div>
@@ -257,13 +255,13 @@ const formatDate = (dateStr) => {
                 <div class="draft-meta-bar">
                     <div class="meta-left">
                         <span :class="['status-badge', currentDraft.status.toLowerCase()]">
-                            {{ currentDraft.status === 'FINAL' ? '✓ FINAL (LOCKED)' : '● DRAFT (EDITABLE)' }}
+                            {{ currentDraft.status === 'FINAL' ? 'FINAL (LOCKED)' : 'DRAFT (EDITABLE)' }}
                         </span>
                         <span class="version-badge">
                             Revision #{{ currentDraft.versions?.[0]?.version_no || 1 }}
                         </span>
                         <span class="author-info">
-                            Created by {{ currentDraft.creator?.name || 'System' }} • {{ formatDate(currentDraft.updated_at) }}
+                            Created by {{ currentDraft.creator?.name || 'System' }} &bull; {{ formatDate(currentDraft.updated_at) }}
                         </span>
                     </div>
 
@@ -274,7 +272,7 @@ const formatDate = (dateStr) => {
                             class="btn-secondary"
                             @click="showVersions = !showVersions"
                         >
-                            🕒 {{ showVersions ? 'Hide Versions' : `Versions (${currentDraft.versions?.length || 1})` }}
+                            {{ showVersions ? 'Hide Versions' : `Versions (${currentDraft.versions?.length || 1})` }}
                         </button>
 
                         <!-- Tombol Ekspor Markdown -->
@@ -285,10 +283,10 @@ const formatDate = (dateStr) => {
                             target="_blank"
                             download
                         >
-                            📥 Export (.md)
+                            Export (.md)
                         </a>
 
-                        <!-- Tombol Cetak / Simpan PDF Dokumen Resmi (UC-11) -->
+                        <!-- Tombol Cetak / Simpan PDF Dokumen Resmi -->
                         <a
                             v-if="isDpo"
                             :href="route('incidents.reports.print', { id: incident.id, draftId: currentDraft.id })"
@@ -296,7 +294,7 @@ const formatDate = (dateStr) => {
                             target="_blank"
                             title="Buka dokumen resmi format cetak / PDF"
                         >
-                            🖨️ Cetak / PDF
+                            Cetak / PDF
                         </a>
 
                         <!-- Regenerate Button (DPO Only) -->
@@ -308,7 +306,7 @@ const formatDate = (dateStr) => {
                             @click="triggerGenerate(activeTab)"
                             title="Regenerate draft from latest timeline"
                         >
-                            🔄 Regenerate
+                            Regenerate
                         </button>
 
                         <!-- Edit Mode Toggle -->
@@ -318,7 +316,7 @@ const formatDate = (dateStr) => {
                             class="btn-secondary"
                             @click="isEditing = true"
                         >
-                            ✏️ Edit Content
+                            Edit Content
                         </button>
                     </div>
                 </div>
@@ -357,7 +355,7 @@ const formatDate = (dateStr) => {
                             :disabled="updateForm.processing"
                             @click="saveDraftUpdate"
                         >
-                            {{ updateForm.processing ? 'Saving...' : '💾 Save Revision' }}
+                            {{ updateForm.processing ? 'Saving...' : 'Save Revision' }}
                         </button>
                         <button
                             type="button"
@@ -376,7 +374,7 @@ const formatDate = (dateStr) => {
                 <!-- Baris Tindakan Bawah (Finalize DPO) -->
                 <div v-if="isDpo && currentDraft.status === 'DRAFT'" class="draft-footer-bar">
                     <div class="footer-hint">
-                        💡 Once finalized, the document content is officially locked for submission and executive distribution.
+                        Once finalized, the document content is officially locked for submission and executive distribution.
                     </div>
                     <button
                         type="button"
@@ -384,19 +382,19 @@ const formatDate = (dateStr) => {
                         :disabled="finalizeForm.processing"
                         @click="triggerFinalize"
                     >
-                        🔒 Finalize & Lock Report
+                        Finalize & Lock Report
                     </button>
                 </div>
             </div>
 
-            <!-- Modul Khusus: Regulatory Submission & Close Incident (UC-21) -->
+            <!-- Modul Khusus: Regulatory Submission & Close Incident -->
             <div
                 v-if="activeTab === 'PDPC' && currentDraft && currentDraft.status === 'FINAL' && incident.status !== 'COMPLETED'"
                 class="submission-box"
             >
                 <div class="submission-header">
                     <div>
-                        <h4 class="submission-title">🚀 Ready for Official Regulatory Submission</h4>
+                        <h4 class="submission-title">Ready for Official Regulatory Submission</h4>
                         <p class="submission-subtitle">
                             PDPC report has been finalized. After submitting the report to the regulator portal, record the reference details below to close this incident.
                         </p>
@@ -440,7 +438,7 @@ const formatDate = (dateStr) => {
                         :disabled="submissionForm.processing"
                         @click="submitCloseIncident"
                     >
-                        {{ submissionForm.processing ? 'Closing Incident...' : '✓ Confirm Submission & Close Incident' }}
+                        {{ submissionForm.processing ? 'Closing Incident...' : 'Confirm Submission & Close Incident' }}
                     </button>
                 </div>
             </div>
@@ -453,7 +451,6 @@ const formatDate = (dateStr) => {
                     :key="sub.id"
                     class="submission-item"
                 >
-                    <span class="check-icon">✓</span>
                     <div>
                         <strong>Submitted on {{ formatDate(sub.submitted_at) }}</strong>
                         <span v-if="sub.reference_no" class="ref-tag">Ref: {{ sub.reference_no }}</span>
@@ -520,36 +517,39 @@ const formatDate = (dateStr) => {
 /* Tabs */
 .tabs-nav {
     display: flex;
-    background: #F1F5F9;
+    flex-wrap: wrap;
+    background: #F8FAFC;
     border-bottom: 1px solid #E2E8F0;
-    padding: 0 12px;
-    gap: 4px;
+    padding: 12px 22px;
+    gap: 10px;
 }
 
 .tab-btn {
     position: relative;
-    padding: 12px 18px;
+    padding: 9px 16px;
     font-size: 13px;
     font-weight: 600;
-    color: #64748B;
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
+    color: #334155;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     transition: all 0.15s ease;
 }
 
 .tab-btn:hover {
     color: #0F172A;
+    border-color: #94A3B8;
+    background: #F1F5F9;
 }
 
 .tab-btn.active {
-    color: #2563EB;
-    border-bottom-color: #2563EB;
-    background: #FFFFFF;
+    color: #FFFFFF;
+    border-color: #0F172A;
+    background: #0F172A;
 }
 
 .dot-indicator {
