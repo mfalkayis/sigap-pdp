@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.2] - 2026-12-05
+
+### Documentation
+- Updated `README.md` with complete feature summary, Laravel 13 / PHP 8.4 / Vue 3 / Tailwind CSS v4 tech stack, local Docker & PHPUnit setup (74 automated tests), VPS production deployment guide reference, and GitFlow / Semantic Versioning workflow.
+
+---
+
 ## [1.0.1] - 2026-12-05
 
 ### Changed
