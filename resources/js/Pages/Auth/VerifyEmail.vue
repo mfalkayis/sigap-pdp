@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import BrandLogo from '@/Components/Common/BrandLogo.vue';
 
 defineProps({
     email: {
@@ -40,7 +41,7 @@ const logout = () => {
     <div class="verify-wrapper">
         <div class="verify-card">
             <div class="brand-header">
-                <div class="brand-logo-mark">SP</div>
+                <div class="brand-logo-wrap"><BrandLogo :size="44" /></div>
                 <h1 class="brand-title">Verify Your Email</h1>
                 <p class="brand-subtitle">
                     We sent a 6-digit verification code and direct verification link to
