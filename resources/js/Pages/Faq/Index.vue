@@ -7,6 +7,10 @@ defineProps({
         type: Object,
         required: true,
     },
+    appVersion: {
+        type: String,
+        default: '1.0.0',
+    },
 });
 </script>
 
@@ -35,7 +39,7 @@ defineProps({
                 <dl class="meta-list">
                     <div class="meta-row">
                         <dt>Platform version</dt>
-                        <dd>SiGAP-PDP v1.0</dd>
+                        <dd>SiGAP-PDP v{{ appVersion }}</dd>
                     </div>
                     <div class="meta-row">
                         <dt>Author</dt>

@@ -24,6 +24,7 @@ class LandingController extends Controller
     {
         return Inertia::render('Faq/Index', [
             'plans' => $this->planDefinitions(),
+            'appVersion' => config('app.version', '1.0.0'),
         ]);
     }
 
