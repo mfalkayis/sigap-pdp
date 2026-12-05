@@ -1,0 +1,128 @@
+services:
+  # ─────────────────────────────────────────
+  # Caddy 2 Reverse Proxy (Auto Let's Encrypt HTTPS)
+  # ─────────────────────────────────────────
+  caddy:
+    image: caddy:2-alpine
+    container_name: sigap_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    volumes:
+      - ./docker/production/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - nginx
+    networks:
+      - sigap_network
+
+  # ─────────────────────────────────────────
+  # Nginx Internal Web Server (Serves Static Assets + PHP-FPM)
+  # ─────────────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: sigap_nginx_prod
+    restart: unless-stopped
+    volumes:
+      - ./docker/production/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - public_build:/var/www/public/build:ro
+      - app_storage:/var/www/storage:ro
+    depends_on:
+      - app
+    networks:
+      - sigap_network
+
+  # ─────────────────────────────────────────
+  # Laravel Application (PHP 8.4-FPM)
+  # ─────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sigap-pdp:prod
+    container_name: sigap_app_prod
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - app_storage:/var/www/storage
+      - public_build:/var/www/public/build
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - sigap_network
+
+  # ─────────────────────────────────────────
+  # MySQL 8.0 (Isolated — No Public Port Exposed)
+  # ─────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: sigap_mysql_prod
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-sigap_pdp}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is required in .env}
+      MYSQL_USER: ${DB_USERNAME:-sigap_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sigap_network
+
+  # ─────────────────────────────────────────
+  # Laravel Queue Worker (Background Jobs)
+  # ─────────────────────────────────────────
+  queue:
+    image: sigap-pdp:prod
+    container_name: sigap_queue_prod
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    volumes:
+      - app_storage:/var/www/storage
+    depends_on:
+      - app
+      - mysql
+    networks:
+      - sigap_network
+
+  # ─────────────────────────────────────────
+  # Laravel Task Scheduler (72h Deadline & Subscription Reminders)
+  # ─────────────────────────────────────────
+  scheduler:
+    image: sigap-pdp:prod
+    container_name: sigap_scheduler_prod
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - app_storage:/var/www/storage
+    depends_on:
+      - app
+      - mysql
+    networks:
+      - sigap_network
+
+volumes:
+  mysql_data:
+  app_storage:
+  public_build:
+  caddy_data:
+  caddy_config:
+
+networks:
+  sigap_network:
+    driver: bridge
