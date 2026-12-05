@@ -1,12 +1,25 @@
 # Laravel / application
 /vendor/
 /node_modules/
+/public/build/
 /public/hot
 /public/storage
 /storage/*.key
+/storage/app/private/evidences/
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+
+# Backups & database dumps
+/backups/
+*.sql
+*.sql.gz
+
+# AI Assistant & internal working notes
+AGENT.md
+AGENTS.md
+CLAUDE.md
+documentation.md
 
 # Composer
 composer.phar
