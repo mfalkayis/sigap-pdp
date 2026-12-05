@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import BrandLogo from '@/Components/Common/BrandLogo.vue';
 
 defineProps({
     googleEnabled: {
@@ -42,7 +43,7 @@ const submit = () => {
 
             <div class="auth-card">
                 <div class="brand-header">
-                    <div class="brand-logo-mark">SP</div>
+                    <div class="brand-logo-wrap"><BrandLogo :size="44" /></div>
                     <h1 class="brand-title">Create DPO Account</h1>
                     <p class="brand-subtitle">Register with your official email to receive deadline alerts</p>
                 </div>

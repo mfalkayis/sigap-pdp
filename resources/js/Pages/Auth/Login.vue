@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import BrandLogo from '@/Components/Common/BrandLogo.vue';
 
 defineProps({
     googleEnabled: {
@@ -14,19 +15,14 @@ const flashSuccess = computed(() => page.props.flash?.success);
 const flashError = computed(() => page.props.flash?.error);
 
 const form = useForm({
-    email: 'dpo@sigap.test',
-    password: 'password123',
+    email: '',
+    password: '',
 });
 
 const submit = () => {
     form.post(route('login.post'), {
         onFinish: () => form.reset('password'),
     });
-};
-
-const fillAccount = (email) => {
-    form.email = email;
-    form.password = 'password123';
 };
 </script>
 
@@ -45,7 +41,7 @@ const fillAccount = (email) => {
 
         <div class="login-card">
             <div class="brand-header">
-                <div class="brand-logo-mark">SP</div>
+                <div class="brand-logo-wrap"><BrandLogo :size="44" /></div>
                 <h1 class="brand-title">SiGAP-PDP</h1>
                 <p class="brand-subtitle">Personal Data Breach Notification & Compliance Platform</p>
             </div>
@@ -111,21 +107,6 @@ const fillAccount = (email) => {
             <div class="register-prompt">
                 New organization?
                 <Link :href="route('register')" class="register-link">Create a DPO account</Link>
-            </div>
-
-            <div class="quick-accounts">
-                <div class="quick-title">Quick Demo Login (RBAC)</div>
-                <div class="role-chips">
-                    <button type="button" class="chip" @click="fillAccount('dpo@sigap.test')">
-                        DPO
-                    </button>
-                    <button type="button" class="chip" @click="fillAccount('itstaff@sigap.test')">
-                        IT Staff
-                    </button>
-                    <button type="button" class="chip" @click="fillAccount('management@sigap.test')">
-                        Management
-                    </button>
-                </div>
             </div>
         </div>
         </div>

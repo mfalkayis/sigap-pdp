@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import FaqCatalog from '@/Components/Common/FaqCatalog.vue';
+import BrandLogo from '@/Components/Common/BrandLogo.vue';
 
 defineProps({
     plans: {
@@ -53,7 +54,7 @@ const roleViews = {
         <header class="top-bar">
             <div class="frame bar-inner">
                 <a href="#top" class="brand-mark">
-                    <span class="monogram">SP</span>
+                    <BrandLogo :size="32" />
                     <span class="wordmark">SiGAP-PDP</span>
                 </a>
 
@@ -335,7 +336,7 @@ const roleViews = {
             <div class="frame footer-inner">
                 <div class="footer-brand">
                     <div class="brand-mark">
-                        <span class="monogram">SP</span>
+                        <BrandLogo :size="28" />
                         <span class="wordmark">SiGAP-PDP</span>
                     </div>
                     <p class="footer-copy">
