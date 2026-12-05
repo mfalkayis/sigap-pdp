@@ -55,16 +55,16 @@ const formatReportType = (type) => {
                 <div class="doc-meta-badge">
                     <span class="badge-code">{{ incident.code }}</span>
                     <span :class="['badge-status', draft.status === 'FINAL' ? 'status-final' : 'status-draft']">
-                        {{ draft.status === 'FINAL' ? '✓ DOKUMEN FINAL' : '● DRAF REVISI' }}
+                        {{ draft.status === 'FINAL' ? 'DOKUMEN FINAL' : 'DRAF REVISI' }}
                     </span>
                     <span class="badge-rev">Rev #{{ draft.versions?.[0]?.version_no || 1 }}</span>
                 </div>
             </div>
 
             <div class="action-right">
-                <span class="print-hint">💡 Pada dialog printer, pilih <strong>Destination: Save as PDF</strong></span>
+                <span class="print-hint">Pada dialog printer, pilih <strong>Destination: Save as PDF</strong></span>
                 <button type="button" class="btn-print" @click="triggerPrint">
-                    🖨️ Cetak / Simpan PDF
+                    Cetak / Simpan PDF
                 </button>
             </div>
         </header>
@@ -169,7 +169,6 @@ const formatReportType = (type) => {
                     <!-- Stempel Digital / Segel Verifikasi Dokumen -->
                     <div :class="['digital-stamp', draft.status === 'FINAL' ? 'stamp-final' : 'stamp-draft']">
                         <div class="stamp-inner">
-                            <span class="stamp-icon">{{ draft.status === 'FINAL' ? '✓' : '!' }}</span>
                             <span class="stamp-org">SiGAP-PDP VERIFIED</span>
                             <span class="stamp-status">{{ draft.status === 'FINAL' ? 'DOKUMEN RESMI FINAL' : 'DRAF PENELITIAN' }}</span>
                             <span class="stamp-date">{{ printedAt }}</span>
