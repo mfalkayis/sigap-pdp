@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2026-12-05
+
+### Added
+- Minimalist Geometric Shield & Data Pulse vector brand logo (`BrandLogo.vue`) installed across Navbar, Landing Page, Login, Register, Verify Email, and browser favicon (`public/favicon.svg`).
+
+### Changed
+- Removed Quick Demo Login buttons and prefilled demo credentials from the Sign In page (`/login`) for production readiness.
+- Replaced notification bell emoji in the navbar with a minimalist monochrome SVG icon and removed raw checkmarks/emojis from global flash banners and the A4 PDF print view.
+
+---
+
 ## [1.0.2] - 2026-12-05
 
 ### Documentation
