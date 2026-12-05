@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.1] - 2026-12-05
+
+### Changed
+- Cleaned repository tracking via `.gitignore`: untracked internal AI instruction notes (`AGENT.md`, `AGENTS.md`, `CLAUDE.md`, `documentation.md`) and compiled Vite build artifacts (`/public/build/`).
+
+### Security
+- Added `.gitignore` safeguards for environment variants (`.env.*` excluding `.env.example`), database backups (`/backups/`, `*.sql`, `*.sql.gz`), and locally uploaded incident evidences (`/storage/app/private/evidences/`).
+
+---
+
 ## [1.0.0] - 2026-12-05
 
 First stable production-ready release implementing all 27 SRS Use Cases, 15 SDD core tables, multi-tenant organization isolation, Google OAuth 2.0, email verification, real Midtrans Sandbox integration, and VPS Docker Compose deployment.
