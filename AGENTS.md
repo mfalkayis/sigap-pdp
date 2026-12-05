@@ -52,20 +52,35 @@ Dokumen ini adalah pedoman wajib bagi AI Assistant saat mendampingi **Muhammad F
 
 ---
 
-## 4. Standar Git & GitHub Workflow
+## 4. Standar Git, Branching (GitFlow) & Semantic Versioning
 
+- **Aturan Strict Branch Guard (WAJIB)**:
+  - **DILARANG KERAS** melakukan commit atau edit kode langsung di branch `main`.
+  - Sebelum mulai mengedit file apa pun, WAJIB periksa `git branch --show-current` dan pastikan berada di branch kerja (`feature/*`, `fix/*`, `chore/*`, `hotfix/*`) atau `develop`.
 - **Branching Strategy**:
-  - `main`: Rilis stabil / siap dinilai.
-  - `develop`: Cabang utama integrasi fitur harian.
-  - `feature/<nama-fitur>`: Branch kerja untuk setiap fitur (contoh: `feature/laravel-init`, `feature/auth`, `feature/incident-reporting`).
+  - `main`: **Release-Only** — hanya menerima merge dari `develop` (atau `hotfix/*`) saat merilis versi stabil baru yang siap dinilai / di-deploy.
+  - `develop`: Cabang utama integrasi fitur harian. Setelah merge rilis ke `main`, WAJIB kembali ke `develop`.
+  - `feature/<nama-fitur>`: Branch kerja untuk fitur baru (dari `develop`).
+  - `fix/<nama-bug>`: Branch kerja untuk perbaikan bug/keamanan (dari `develop`).
+  - `chore/<nama-tugas>`: Branch kerja untuk konfigurasi, tooling, dokumentasi, atau deployment (dari `develop`).
+  - `hotfix/<nama-urgent>`: Perbaikan darurat produksi (dari `main`, lalu merge kembali ke `main` dan `develop`).
 - **Aturan Commit**:
   - Menggunakan format **Conventional / Semantic Commits**:
-    - `feat:` Fitur baru
-    - `fix:` Perbaikan bug
+    - `feat:` Fitur baru (menaikkan `MINOR` versi)
+    - `fix:` Perbaikan bug / security patch (menaikkan `PATCH` versi)
     - `refactor:` Perubahan struktur kode tanpa mengubah fungsi
     - `docs:` Dokumentasi
-    - `chore:` Konfigurasi, tooling, dependensi
+    - `chore:` Konfigurasi, tooling, dependensi, deployment
   - Selalu periksa `git status` dan diskusikan perubahan sebelum melakukan commit.
+- **Standar Semantic Versioning 2.0.0 (`vMAJOR.MINOR.PATCH`)**:
+  - `MAJOR` (`v1.0.0` → `v2.0.0`): Perubahan besar / breaking change arsitektur atau skema.
+  - `MINOR` (`v1.0.0` → `v1.1.0`): Penambahan fitur baru (`feat:`) yang backward-compatible.
+  - `PATCH` (`v1.0.0` → `v1.0.1`): Perbaikan bug (`fix:`), hardening keamanan, atau konfigurasi kecil (`chore:`).
+  - Setiap rilis ke `main` WAJIB memperbarui `CHANGELOG.md`, menyelaraskan `version` di `config/app.php`, lalu ditandai dengan Annotated Git Tag:
+    ```bash
+    git tag -a vX.Y.Z -m "Release vX.Y.Z: Ringkasan rilis"
+    git push origin main develop --tags
+    ```
 
 ---
 
