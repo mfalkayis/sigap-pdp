@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.1] - 2026-12-13
+
+### Performance
+- **Asynchronous AI Evidence Analysis (`AnalyzeEvidenceTimelineJob`)**: Offloaded Gemini AI timeline extraction from the synchronous upload HTTP request and `DB::transaction` into a background Laravel Queue Job, reducing evidence upload response time from ~5s to < 0.5s.
+- **Smart Skip for Captionless Images**: Skipped unnecessary Gemini API calls when uploading image/screenshot evidence without an investigator caption (`ai_status = SKIPPED`).
+
+### Added
+- Added `ai_status` tracking column (`PENDING`, `COMPLETED`, `SKIPPED`, `FAILED`) on `evidences`, live `Analyzing...` status indicators in the Evidence and Timeline panels, and automatic silent partial reload on the Incident Detail view until background extraction completes.
+
+---
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

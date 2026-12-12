@@ -1,6 +1,6 @@
 <script setup>
-import { computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { computed, watch, onUnmounted } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import IncidentHeader from '@/Components/Incidents/IncidentHeader.vue';
 import IncidentSpecs from '@/Components/Incidents/IncidentSpecs.vue';
@@ -32,6 +32,47 @@ const props = defineProps({
 
 const page = usePage();
 const isManagement = computed(() => page.props.auth?.user?.is_management);
+
+const hasPendingAiAnalysis = computed(() =>
+    (props.incident.evidences || []).some((e) => e.ai_status === 'PENDING')
+);
+
+let pollTimer = null;
+let pollAttempts = 0;
+
+const stopPolling = () => {
+    if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+    }
+    pollAttempts = 0;
+};
+
+watch(
+    hasPendingAiAnalysis,
+    (pending) => {
+        if (pending && !pollTimer) {
+            pollAttempts = 0;
+            pollTimer = setInterval(() => {
+                pollAttempts += 1;
+                if (pollAttempts > 24) {
+                    stopPolling();
+                    return;
+                }
+                router.reload({
+                    only: ['incident'],
+                    preserveScroll: true,
+                    preserveState: true,
+                });
+            }, 2500);
+        } else if (!pending) {
+            stopPolling();
+        }
+    },
+    { immediate: true }
+);
+
+onUnmounted(stopPolling);
 </script>
 
 <template>
@@ -71,6 +112,7 @@ const isManagement = computed(() => page.props.auth?.user?.is_management);
                     :incident-id="incident.id"
                     :incident-status="incident.status"
                     :timeline-entries="incident.timeline_entries || []"
+                    :ai-processing="hasPendingAiAnalysis"
                 />
             </div>
 
