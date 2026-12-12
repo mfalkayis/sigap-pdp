@@ -153,13 +153,24 @@ class ReportController extends Controller
 
         // Konversi markdown laporan menjadi semantic HTML menggunakan parser bawaan Laravel
         $htmlContent = \Illuminate\Support\Str::markdown($draft->content);
+        $org = $request->user()->organization;
 
         return Inertia::render('Reports/Print', [
             'incident' => $incident,
             'draft' => $draft,
             'htmlContent' => $htmlContent,
             'dpo' => $request->user(),
+            'organization' => $org ? [
+                'id' => $org->id,
+                'name' => $org->name,
+                'address' => $org->address,
+                'phone' => $org->phone,
+                'website' => $org->website,
+                'dpo_title' => $org->dpo_title ?: 'Data Protection Officer',
+                'logo_url' => $org->logo_path ? route('organization.logo', $org->id) . '?v=' . $org->updated_at?->timestamp : null,
+            ] : null,
             'printedAt' => now()->format('d F Y, H:i T'),
+            'appVersion' => config('app.version', '1.1.0'),
         ]);
     }
 

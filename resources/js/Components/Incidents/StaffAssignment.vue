@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { useForm, router, usePage } from '@inertiajs/vue3';
+import ConfirmModal from '@/Components/Common/ConfirmModal.vue';
 
 const props = defineProps({
     incident: {
@@ -38,9 +39,16 @@ const submitAssign = () => {
     });
 };
 
+const pendingRevoke = ref(null);
+
 const revokeAssignment = (assignment) => {
-    const staffName = assignment.assignee?.name || 'this IT Staff';
-    if (!confirm(`Revoke incident access for ${staffName}? Previously uploaded evidence will remain intact.`)) return;
+    pendingRevoke.value = assignment;
+};
+
+const confirmRevoke = () => {
+    if (!pendingRevoke.value) return;
+    const assignment = pendingRevoke.value;
+    pendingRevoke.value = null;
 
     router.post(
         route('incidents.assignments.revoke', {
@@ -105,6 +113,15 @@ const revokeAssignment = (assignment) => {
                 {{ assignForm.errors.user_id }}
             </div>
         </div>
+        <ConfirmModal
+            :show="Boolean(pendingRevoke)"
+            title="Revoke Incident Access"
+            :message="pendingRevoke ? `Revoke incident access for ${pendingRevoke.assignee?.name || 'this IT Staff'}? Previously uploaded evidence will remain intact.` : ''"
+            confirm-label="Revoke Access"
+            variant="danger"
+            @confirm="confirmRevoke"
+            @cancel="pendingRevoke = null"
+        />
     </div>
 </template>
 

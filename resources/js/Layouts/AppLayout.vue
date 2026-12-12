@@ -61,19 +61,19 @@ const roleBadgeClass = computed(() => {
                 </Link>
 
                 <nav class="nav-links" v-if="user">
-                    <Link :href="route('incidents.index')" class="nav-item">
+                    <Link :href="route('incidents.index')" prefetch class="nav-item">
                         Incidents
                     </Link>
-                    <Link v-if="user.is_dpo" :href="route('users.index')" class="nav-item">
+                    <Link v-if="user.is_dpo" :href="route('users.index')" prefetch class="nav-item">
                         Users
                     </Link>
-                    <Link v-if="user.is_dpo" :href="route('audit-logs.index')" class="nav-item">
+                    <Link v-if="user.is_dpo" :href="route('audit-logs.index')" prefetch class="nav-item">
                         Audit Logs
                     </Link>
-                    <Link v-if="user.is_dpo" :href="route('billing.index')" class="nav-item">
+                    <Link v-if="user.is_dpo" :href="route('billing.index')" prefetch class="nav-item">
                         Billing
                     </Link>
-                    <Link :href="route('faq.index')" class="nav-item">
+                    <Link :href="route('faq.index')" prefetch class="nav-item">
                         FAQ
                     </Link>
                 </nav>

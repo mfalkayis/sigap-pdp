@@ -12,6 +12,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OrganizationController;
 
 // Public SaaS Landing Page, Paket Harga, & FAQ (SRS 2.6, UC-27, RF-37)
 Route::get('/', [LandingController::class, 'welcome'])->name('home');
@@ -100,13 +101,19 @@ Route::middleware(['auth', 'verified.email'])->group(function () {
         // Verifikasi Entri Linimasa Temuan AI oleh DPO (UC-18)
         Route::post('/incidents/{id}/timeline/{timelineId}/verify', [IncidentController::class, 'verifyTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.verify');
         Route::post('/incidents/{id}/timeline/{timelineId}/reject', [IncidentController::class, 'rejectTimeline'])->whereNumber(['id', 'timelineId'])->name('incidents.timeline.reject');
-         // Penugasan IT Staff pada Insiden (UC-16) - Khusus DPO
+         // Kustomisasi Kop Surat & Logo Organisasi (Khusus DPO)
+        Route::post('/organization/letterhead', [OrganizationController::class, 'updateLetterhead'])->name('organization.letterhead.update');
+
+        // Penugasan IT Staff pada Insiden (UC-16) - Khusus DPO
         Route::post('/incidents/{id}/assignments', [IncidentController::class, 'assignStaff'])->whereNumber('id')->name('incidents.assignments.store');
         Route::post('/incidents/{id}/assignments/{assignmentId}/revoke', [IncidentController::class, 'revokeStaff'])->whereNumber(['id', 'assignmentId'])->name('incidents.assignments.revoke');
     });
 
     // Detail Insiden, Bukti, dan Linimasa (UC-04 & UC-05) - Semua Pengguna Terautentikasi
     Route::get('/incidents/{id}', [IncidentController::class, 'show'])->whereNumber('id')->name('incidents.show');
+
+    // Logo Organisasi (Terisolasi per Organization)
+    Route::get('/organization/{id}/logo', [OrganizationController::class, 'showLogo'])->whereNumber('id')->name('organization.logo');
 
     // Halaman Panduan Hukum, Batasan AI, & FAQ (UC-27 & RF-37)
     Route::get('/faq', [LandingController::class, 'faq'])->name('faq.index');

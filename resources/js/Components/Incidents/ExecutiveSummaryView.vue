@@ -15,7 +15,7 @@ defineProps({
     <div class="exec-card">
         <div class="exec-header">
             <div>
-                <h2 class="exec-title">Ringkasan Eksekutif (Executive Summary)</h2>
+                <h2 class="exec-title">Executive Summary</h2>
                 <p class="exec-sub">
                     Business impact &amp; regulatory compliance briefing prepared by the Data Protection Officer.
                 </p>

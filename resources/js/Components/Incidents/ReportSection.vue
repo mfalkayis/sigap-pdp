@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
+import ConfirmModal from '@/Components/Common/ConfirmModal.vue';
 
 const props = defineProps({
     incident: {
@@ -63,16 +64,41 @@ const generateForm = useForm({
     generator_type: 'TEMPLATE',
 });
 
+// Custom Confirm Modal State
+const confirmState = ref({
+    show: false,
+    title: '',
+    message: '',
+    confirmLabel: 'Confirm',
+    variant: 'primary',
+    onConfirm: null,
+});
+
+const openConfirm = ({ title, message, confirmLabel = 'Confirm', variant = 'primary', onConfirm }) => {
+    confirmState.value = { show: true, title, message, confirmLabel, variant, onConfirm };
+};
+
+const handleConfirmAction = () => {
+    const fn = confirmState.value.onConfirm;
+    confirmState.value.show = false;
+    if (fn) fn();
+};
+
 const triggerGenerate = (type, generatorType = 'TEMPLATE') => {
-    if (!confirm(`Generate formal draft for ${type}? This will compile current timeline and assessment data.`)) {
-        return;
-    }
-    generateForm.type = type;
-    generateForm.generator_type = generatorType;
-    generateForm.post(route('incidents.reports.generate', props.incident.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            isEditing.value = false;
+    openConfirm({
+        title: `Generate ${type} Draft`,
+        message: `Generate a formal ${type} draft from the current forensic timeline and compliance assessment?`,
+        confirmLabel: 'Generate Draft',
+        variant: 'primary',
+        onConfirm: () => {
+            generateForm.type = type;
+            generateForm.generator_type = generatorType;
+            generateForm.post(route('incidents.reports.generate', props.incident.id), {
+                preserveScroll: true,
+                onSuccess: () => {
+                    isEditing.value = false;
+                },
+            });
         },
     });
 };
@@ -116,15 +142,21 @@ const saveDraftUpdate = () => {
 const finalizeForm = useForm({});
 const triggerFinalize = () => {
     if (!currentDraft.value) return;
-    if (!confirm('Are you sure you want to finalize and lock this report?')) return;
-
-    finalizeForm.post(
-        route('incidents.reports.finalize', {
-            id: props.incident.id,
-            draftId: currentDraft.value.id,
-        }),
-        { preserveScroll: true }
-    );
+    openConfirm({
+        title: 'Finalize & Lock Report',
+        message: 'Are you sure you want to finalize and lock this report for official submission and distribution?',
+        confirmLabel: 'Finalize & Lock',
+        variant: 'primary',
+        onConfirm: () => {
+            finalizeForm.post(
+                route('incidents.reports.finalize', {
+                    id: props.incident.id,
+                    draftId: currentDraft.value.id,
+                }),
+                { preserveScroll: true }
+            );
+        },
+    });
 };
 
 // Form 4: Record Submission & Close Incident
@@ -286,15 +318,15 @@ const formatDate = (dateStr) => {
                             Export (.md)
                         </a>
 
-                        <!-- Tombol Cetak / Simpan PDF Dokumen Resmi -->
+                        <!-- Official Print / Save PDF Button -->
                         <a
                             v-if="isDpo"
                             :href="route('incidents.reports.print', { id: incident.id, draftId: currentDraft.id })"
                             class="btn-secondary btn-print-doc"
                             target="_blank"
-                            title="Buka dokumen resmi format cetak / PDF"
+                            title="Open official print-ready corporate report / PDF"
                         >
-                            Cetak / PDF
+                            Print / Save PDF
                         </a>
 
                         <!-- Regenerate Button (DPO Only) -->
@@ -459,6 +491,15 @@ const formatDate = (dateStr) => {
                 </div>
             </div>
         </div>
+        <ConfirmModal
+            :show="confirmState.show"
+            :title="confirmState.title"
+            :message="confirmState.message"
+            :confirm-label="confirmState.confirmLabel"
+            :variant="confirmState.variant"
+            @confirm="handleConfirmAction"
+            @cancel="confirmState.show = false"
+        />
     </div>
 </template>
 

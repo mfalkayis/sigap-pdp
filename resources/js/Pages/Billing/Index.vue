@@ -2,6 +2,7 @@
 import { ref, watch, onMounted } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ConfirmModal from '@/Components/Common/ConfirmModal.vue';
 
 const props = defineProps({
     usage: {
@@ -123,8 +124,16 @@ const refreshTxStatus = (txId) => {
     );
 };
 
+const pendingCancelTx = ref(null);
+
 const cancelTx = (tx) => {
-    if (!confirm(`Cancel pending order ${tx.order_id}?`)) return;
+    pendingCancelTx.value = tx;
+};
+
+const confirmCancelTx = () => {
+    if (!pendingCancelTx.value) return;
+    const tx = pendingCancelTx.value;
+    pendingCancelTx.value = null;
     syncingTxId.value = tx.id;
     router.post(
         route('billing.transactions.cancel', tx.id),
@@ -381,6 +390,15 @@ const formatDateTime = (dateStr) => {
                 </div>
             </div>
         </div>
+        <ConfirmModal
+            :show="Boolean(pendingCancelTx)"
+            title="Cancel Pending Order"
+            :message="pendingCancelTx ? `Cancel pending payment order ${pendingCancelTx.order_id}? You can start a new checkout anytime.` : ''"
+            confirm-label="Cancel Order"
+            variant="danger"
+            @confirm="confirmCancelTx"
+            @cancel="pendingCancelTx = null"
+        />
     </AppLayout>
 </template>
 
