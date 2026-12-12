@@ -204,4 +204,86 @@ class EvidenceTest extends TestCase
         $this->assertStringContainsString('u***@example.com', $evidence->masked_content);
         Storage::disk('local')->assertExists($evidence->file_path);
     }
+
+    /**
+     * Skenario 6: DPO dapat mengunggah screenshot gambar + caption (caption disensor PII & gambar dapat dipreview aman).
+     */
+    public function test_dpo_can_upload_image_evidence_with_caption_and_preview_securely(): void
+    {
+        Storage::fake('local');
+
+        $dpo = User::factory()->create(['role' => UserRole::DPO]);
+
+        $incident = Incident::create([
+            'code' => 'INC-2026-006',
+            'title' => 'SIEM Alert Screenshot Case',
+            'discovered_at' => now(),
+            'affected_system' => 'SIEM Console',
+            'involves_personal_data' => PersonalDataInvolvement::YES,
+            'description' => 'Screenshot captured during triage.',
+            'status' => IncidentStatus::UNDER_ASSESSMENT,
+            'created_by' => $dpo->id,
+        ]);
+
+        $imageFile = UploadedFile::fake()->image('siem_alert.png', 200, 100);
+
+        $this->actingAs($dpo)->post("/incidents/{$incident->id}/evidence", [
+            'type' => 'LOG',
+            'evidence_file' => $imageFile,
+            'caption' => 'At 2026-12-13 01:00 UTC dashboard showed unauthorized export for alice.smith@example.com.',
+        ])->assertRedirect("/incidents/{$incident->id}");
+
+        $evidence = $incident->evidences()->firstOrFail();
+        $this->assertStringContainsString('[Image Evidence: siem_alert.png]', $evidence->masked_content);
+        $this->assertStringNotContainsString('alice.smith@example.com', $evidence->masked_content);
+        $this->assertStringContainsString('a***@example.com', $evidence->masked_content);
+
+        $this->actingAs($dpo)
+            ->get("/incidents/{$incident->id}/evidence/{$evidence->id}/preview")
+            ->assertOk();
+    }
+
+    /**
+     * Skenario 7: DPO dapat mengunggah dokumen Word (.docx) dan teks paragrafnya diekstrak serta disensor PII.
+     */
+    public function test_dpo_can_upload_docx_evidence_and_text_is_extracted_and_masked(): void
+    {
+        Storage::fake('local');
+
+        $dpo = User::factory()->create(['role' => UserRole::DPO]);
+
+        $incident = Incident::create([
+            'code' => 'INC-2026-007',
+            'title' => 'Vendor Forensic DOCX Report',
+            'discovered_at' => now(),
+            'affected_system' => 'Vendor API',
+            'involves_personal_data' => PersonalDataInvolvement::YES,
+            'description' => 'Vendor submitted forensic summary as DOCX.',
+            'status' => IncidentStatus::UNDER_ASSESSMENT,
+            'created_by' => $dpo->id,
+        ]);
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'docx_test_');
+        $zip = new \ZipArchive();
+        $zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $zip->addFromString(
+            'word/document.xml',
+            '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Forensic summary: exposed user bob.jones@example.com on 2026-12-13.</w:t></w:r></w:p></w:body></w:document>'
+        );
+        $zip->close();
+
+        $docxFile = new UploadedFile($tmpPath, 'vendor_report.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', null, true);
+
+        $this->actingAs($dpo)->post("/incidents/{$incident->id}/evidence", [
+            'type' => 'LOG',
+            'evidence_file' => $docxFile,
+        ])->assertRedirect("/incidents/{$incident->id}");
+
+        $evidence = $incident->evidences()->firstOrFail();
+        $this->assertStringContainsString('Forensic summary: exposed user', $evidence->masked_content);
+        $this->assertStringNotContainsString('bob.jones@example.com', $evidence->masked_content);
+        $this->assertStringContainsString('b***@example.com', $evidence->masked_content);
+
+        @unlink($tmpPath);
+    }
 }

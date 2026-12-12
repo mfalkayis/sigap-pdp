@@ -111,6 +111,7 @@ Route::middleware(['auth', 'verified.email'])->group(function () {
 
     // Detail Insiden, Bukti, dan Linimasa (UC-04 & UC-05) - Semua Pengguna Terautentikasi
     Route::get('/incidents/{id}', [IncidentController::class, 'show'])->whereNumber('id')->name('incidents.show');
+    Route::get('/incidents/{id}/evidence/{evidenceId}/preview', [EvidenceController::class, 'preview'])->whereNumber(['id', 'evidenceId'])->name('incidents.evidence.preview');
 
     // Logo Organisasi (Terisolasi per Organization)
     Route::get('/organization/{id}/logo', [OrganizationController::class, 'showLogo'])->whereNumber('id')->name('organization.logo');
