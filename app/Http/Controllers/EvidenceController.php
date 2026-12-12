@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Contracts\AiServiceInterface;
-use App\Enums\EvidenceType;
 use App\Enums\TimelineOrigin;
 use App\Enums\TimelineVerificationStatus;
 use App\Http\Requests\StoreEvidenceRequest;
+use App\Jobs\AnalyzeEvidenceTimelineJob;
 use App\Models\Evidence;
 use App\Models\Incident;
 use App\Models\TimelineEntry;
@@ -20,7 +19,6 @@ class EvidenceController extends Controller
 {
     public function __construct(
         protected DataMaskingService $dataMaskingService,
-        protected AiServiceInterface $aiService,
         protected DocumentTextExtractor $documentTextExtractor
     ) {}
 
@@ -40,6 +38,7 @@ class EvidenceController extends Controller
         $filePath = null;
         $content = null;
         $sizeBytes = 0;
+        $shouldAnalyzeWithAi = true;
 
         if ($validated['type'] === 'LOG' && $request->hasFile('evidence_file')) {
             $file = $request->file('evidence_file');
@@ -52,9 +51,12 @@ class EvidenceController extends Controller
 
             if ($this->documentTextExtractor->isImageExtension($extension)) {
                 // Gambar tidak dikirim ke AI eksternal (NFR-18); hanya caption investigator yang disensor PII & dianalisis AI
-                $content = $caption !== ''
-                    ? "[Image Evidence: {$fileName}]\n\nInvestigator Description:\n{$caption}"
-                    : "[Image Evidence: {$fileName} securely archived on server.]";
+                if ($caption !== '') {
+                    $content = "[Image Evidence: {$fileName}]\n\nInvestigator Description:\n{$caption}";
+                } else {
+                    $content = "[Image Evidence: {$fileName} securely archived on server.]";
+                    $shouldAnalyzeWithAi = false;
+                }
             } elseif ($extension === 'pdf') {
                 $extracted = $this->documentTextExtractor->extractFromPdf($file->getRealPath(), $fileName, $maxBytes);
                 $content = $caption !== '' ? "Investigator Note: {$caption}\n\n{$extracted}" : $extracted;
@@ -78,7 +80,7 @@ class EvidenceController extends Controller
         // 1. Masking data pribadi melalui domain service (NFR-18)
         $maskedContent = $this->dataMaskingService->mask($content);
 
-        DB::transaction(function () use ($incident, $validated, $fileName, $filePath, $content, $maskedContent, $sizeBytes, $request) {
+        $evidence = DB::transaction(function () use ($incident, $validated, $fileName, $filePath, $content, $maskedContent, $sizeBytes, $shouldAnalyzeWithAi, $request) {
             $evidence = Evidence::create([
                 'incident_id' => $incident->id,
                 'type' => $validated['type'],
@@ -87,6 +89,7 @@ class EvidenceController extends Controller
                 'content' => $content,
                 'masked_content' => $maskedContent,
                 'size_bytes' => $sizeBytes,
+                'ai_status' => $shouldAnalyzeWithAi ? 'PENDING' : 'SKIPPED',
                 'uploaded_by' => $request->user()->id,
                 'uploaded_at' => now(),
             ]);
@@ -103,26 +106,20 @@ class EvidenceController extends Controller
                 'updated_by' => $request->user()->id,
             ]);
 
-            // 3. Ekstraksi Linimasa Cerdas dengan AI (UC-04 & UC-05)
-            // AI membedah isi teks log untuk mengambil timestamp kejadian nyata di dalam file
-            $aiEvents = $this->aiService->extractTimeline($maskedContent, $incident, $evidence);
-
-            foreach ($aiEvents as $event) {
-                TimelineEntry::create([
-                    'incident_id' => $incident->id,
-                    'evidence_id' => $evidence->id,
-                    'event_time' => $event['event_time'], // Waktu nyata yang tertera di dalam teks log!
-                    'description' => $event['description'],
-                    'source' => $event['source'] ?? $fileName,
-                    'origin' => TimelineOrigin::AI,
-                    'verification_status' => TimelineVerificationStatus::NEEDS_CONFIRMATION,
-                    'updated_by' => $request->user()->id,
-                ]);
-            }
+            return $evidence;
         });
 
+        // 3. Jalankan ekstraksi linimasa AI di background queue agar upload instan (< 0.5s)
+        if ($shouldAnalyzeWithAi) {
+            AnalyzeEvidenceTimelineJob::dispatch($evidence->id, $request->user()->id);
+        }
+
+        $message = $shouldAnalyzeWithAi
+            ? 'Evidence uploaded. AI is extracting chronological timeline milestones in the background.'
+            : 'Image evidence uploaded and archived securely.';
+
         return redirect()->route('incidents.show', $incident->id)
-            ->with('success', 'Evidence uploaded. AI has analyzed the log and extracted chronological incident milestones into the timeline.');
+            ->with('success', $message);
     }
 
     /**

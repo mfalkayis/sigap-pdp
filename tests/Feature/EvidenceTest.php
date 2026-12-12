@@ -6,10 +6,12 @@ use App\Enums\EvidenceType;
 use App\Enums\IncidentStatus;
 use App\Enums\PersonalDataInvolvement;
 use App\Enums\UserRole;
+use App\Jobs\AnalyzeEvidenceTimelineJob;
 use App\Models\Incident;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -285,5 +287,50 @@ class EvidenceTest extends TestCase
         $this->assertStringContainsString('b***@example.com', $evidence->masked_content);
 
         @unlink($tmpPath);
+    }
+
+    /**
+     * Skenario 8: Upload bukti log melempar ekstraksi AI ke background queue (non-blocking),
+     * sedangkan gambar tanpa caption langsung skip AI agar instan dan hemat kuota.
+     */
+    public function test_upload_dispatches_background_ai_job_and_skips_captionless_image(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+
+        $dpo = User::factory()->create(['role' => UserRole::DPO]);
+
+        $incident = Incident::create([
+            'code' => 'INC-2026-008',
+            'title' => 'Async Queue Evidence Test',
+            'discovered_at' => now(),
+            'affected_system' => 'API Gateway',
+            'involves_personal_data' => PersonalDataInvolvement::YES,
+            'description' => 'Verifying async background job dispatch on evidence upload.',
+            'status' => IncidentStatus::UNDER_ASSESSMENT,
+            'created_by' => $dpo->id,
+        ]);
+
+        // 1. Log file -> dispatches AnalyzeEvidenceTimelineJob
+        $logFile = UploadedFile::fake()->createWithContent('app.log', '2026-12-13 02:00:00 Unauthorized export attempt');
+        $this->actingAs($dpo)->post("/incidents/{$incident->id}/evidence", [
+            'type' => 'LOG',
+            'evidence_file' => $logFile,
+        ])->assertRedirect("/incidents/{$incident->id}");
+
+        $logEvidence = $incident->evidences()->where('file_name', 'app.log')->firstOrFail();
+        $this->assertSame('PENDING', $logEvidence->ai_status);
+        Queue::assertPushed(AnalyzeEvidenceTimelineJob::class, fn ($job) => $job->evidenceId === $logEvidence->id);
+
+        // 2. Captionless image -> skips AI completely
+        $imgFile = UploadedFile::fake()->image('evidence_only.png', 100, 100);
+        $this->actingAs($dpo)->post("/incidents/{$incident->id}/evidence", [
+            'type' => 'LOG',
+            'evidence_file' => $imgFile,
+        ])->assertRedirect("/incidents/{$incident->id}");
+
+        $imgEvidence = $incident->evidences()->where('file_name', 'evidence_only.png')->firstOrFail();
+        $this->assertSame('SKIPPED', $imgEvidence->ai_status);
+        Queue::assertPushedTimes(AnalyzeEvidenceTimelineJob::class, 1);
     }
 }

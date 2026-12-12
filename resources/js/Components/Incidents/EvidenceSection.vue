@@ -200,6 +200,9 @@ const formatDate = (dateStr) => {
                         <div class="evidence-header">
                             <span class="evidence-name">{{ evidence.file_name }}</span>
                             <div class="evidence-header-actions">
+                                <span v-if="evidence.ai_status === 'PENDING'" class="tag-badge tag-analyzing">
+                                    Analyzing...
+                                </span>
                                 <span class="tag-badge tag-manual">{{ evidenceTypeLabel(evidence) }}</span>
                                 <button
                                     v-if="canDeleteEvidence(evidence)"
@@ -476,5 +479,10 @@ textarea.form-control {
 .tag-manual {
     background: #F1F5F9;
     color: #475569;
+}
+.tag-analyzing {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
 }
 </style>

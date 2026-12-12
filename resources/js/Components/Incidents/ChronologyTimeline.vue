@@ -15,6 +15,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    aiProcessing: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const page = usePage();
@@ -110,6 +114,12 @@ const rejectEntry = (entryId) => {
             </div>
         </div>
         <div class="panel-body">
+            <!-- Indikator Analisis AI di Background -->
+            <div v-if="aiProcessing" class="ai-processing-banner">
+                <span class="ai-pulse-dot"></span>
+                <span>AI is analyzing newly uploaded evidence and extracting timeline milestones...</span>
+            </div>
+
             <!-- Form Tambah Entri Manual (UC-18) -->
             <form v-if="showAddForm && canManageTimeline" class="manual-entry-form" @submit.prevent="submitAdd">
                 <div class="form-row-two">
@@ -249,6 +259,37 @@ const rejectEntry = (entryId) => {
     color: #94A3B8;
     text-align: center;
     padding: 24px 0;
+}
+.ai-processing-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #1D4ED8;
+}
+.ai-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2563EB;
+    flex-shrink: 0;
+    animation: aiPulse 1.4s ease-in-out infinite;
+}
+@keyframes aiPulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.35;
+        transform: scale(0.8);
+    }
 }
 .timeline-list {
     display: flex;

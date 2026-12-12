@@ -22,6 +22,7 @@ class Evidence extends Model
         'content',
         'masked_content',
         'size_bytes',
+        'ai_status',
         'uploaded_by',
         'uploaded_at',
     ];
