@@ -54,8 +54,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# PHP2Shell Hardening + OPcache + 10MB Upload Limit
+# PHP2Shell Hardening + OPcache + 10MB Upload Limit + Production Zero-Stat OPcache
 COPY docker/php/security.ini /usr/local/etc/php/conf.d/security.ini
+RUN printf "opcache.validate_timestamps=0\nopcache.revalidate_freq=0\n" > /usr/local/etc/php/conf.d/opcache-prod.ini
 
 WORKDIR /var/www
 

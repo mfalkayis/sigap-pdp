@@ -10,6 +10,11 @@ class Organization extends Model
 {
     protected $fillable = [
         'name',
+        'logo_path',
+        'address',
+        'phone',
+        'website',
+        'dpo_title',
     ];
 
     public function users(): HasMany

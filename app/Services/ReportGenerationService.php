@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\AiServiceInterface;
 use App\Enums\HarmCategory;
 use App\Enums\IncidentStatus;
 use App\Enums\ReportGeneratorType;
@@ -16,8 +17,12 @@ use InvalidArgumentException;
 
 class ReportGenerationService
 {
+    public function __construct(
+        protected AiServiceInterface $aiService
+    ) {}
+
     /**
-     * Generate draf laporan baru atau perbarui draf yang ada.
+     * Generate draf laporan baru atau perbarui draf yang ada (Template deterministik atau Gemini AI dengan fallback).
      */
     public function generate(
         Incident $incident,
@@ -27,13 +32,20 @@ class ReportGenerationService
     ): ReportDraft {
         $this->validatePrerequisites($incident, $type);
 
-        $incident->loadMissing(['timelineEntries', 'evidences', 'latestAssessment', 'creator']);
+        $incident->loadMissing(['organization', 'timelineEntries', 'evidences', 'latestAssessment', 'creator']);
 
-        $content = match ($type) {
-            ReportType::PDPC => $this->generatePdpcReport($incident),
-            ReportType::INDIVIDUAL => $this->generateIndividualNotification($incident),
-            ReportType::EXECUTIVE => $this->generateExecutiveSummary($incident),
-        };
+        $content = '';
+        if ($generatorType === ReportGeneratorType::AI) {
+            $content = trim($this->aiService->generateReportNarration($incident, $type));
+        }
+
+        if ($content === '') {
+            $content = match ($type) {
+                ReportType::PDPC => $this->generatePdpcReport($incident),
+                ReportType::INDIVIDUAL => $this->generateIndividualNotification($incident),
+                ReportType::EXECUTIVE => $this->generateExecutiveSummary($incident),
+            };
+        }
 
         return DB::transaction(function () use ($incident, $type, $content, $user, $generatorType) {
             $draft = ReportDraft::where('incident_id', $incident->id)
@@ -201,7 +213,7 @@ class ReportGenerationService
 
         return <<<MARKDOWN
 # DATA BREACH NOTIFICATION REPORT TO REGULATORY AUTHORITY
-**Reference:** Personal Data Protection Act (PDPA) / UU Pelindungan Data Pribadi (UU PDP No. 27/2022)  
+**Reference:** Personal Data Protection Act (PDPA Section 26D) / Law No. 27 of 2022 on Personal Data Protection  
 **Report Reference Code:** {$incident->code}  
 **Date of Report:** {$this->formatCurrentDate()}  
 
@@ -247,8 +259,12 @@ MARKDOWN;
     protected function generateIndividualNotification(Incident $incident): string
     {
         $assessment = $incident->latestAssessment;
+        $incident->loadMissing(['organization', 'creator']);
         $dataCategories = $assessment?->data_considered ? implode(', ', $assessment->data_considered) : 'General identification details';
         $discoveredDateStr = $incident->discovered_at ? $incident->discovered_at->format('F d, Y') : 'recently';
+        $orgName = $incident->organization?->name ?? 'Data Protection Office';
+        $contactEmail = $incident->creator?->email ?? 'privacy@organization.com';
+        $contactWebsite = $incident->organization?->website ?: 'Available upon request';
 
         return <<<MARKDOWN
 # NOTICE OF DATA BREACH INCIDENT
@@ -280,11 +296,11 @@ Based on our forensic analysis to date, the personal data elements potentially a
 
 ### Contact Information
 If you have questions or require further assistance regarding this incident, please contact our Data Protection Office:
-- **Email:** dpo@sigap.test
-- **Support Portal:** https://sigap.test/support
+- **Email:** {$contactEmail}
+- **Website / Support:** {$contactWebsite}
 
 Sincerely,  
-**Data Protection Office**
+**Data Protection Office — {$orgName}**
 MARKDOWN;
     }
 

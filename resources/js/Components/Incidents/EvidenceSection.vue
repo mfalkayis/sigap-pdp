@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
+import ConfirmModal from '@/Components/Common/ConfirmModal.vue';
 
 const props = defineProps({
     incident: {
@@ -19,14 +20,20 @@ const canDeleteEvidence = (evidence) => {
     return Boolean(user.value?.is_dpo || evidence.uploaded_by === user.value?.id);
 };
 
+const pendingDeleteEvidence = ref(null);
+
 const deleteEvidence = (evidence) => {
-    if (!confirm(`Delete evidence "${evidence.file_name}"? This action cannot be undone.`)) {
-        return;
-    }
+    pendingDeleteEvidence.value = evidence;
+};
+
+const confirmDeleteEvidence = () => {
+    if (!pendingDeleteEvidence.value) return;
+    const target = pendingDeleteEvidence.value;
+    pendingDeleteEvidence.value = null;
     router.delete(
         route('incidents.evidence.destroy', {
             id: props.incident.id,
-            evidenceId: evidence.id,
+            evidenceId: target.id,
         }),
         { preserveScroll: true }
     );
@@ -37,8 +44,27 @@ const evidenceMode = ref('LOG');
 const evidenceForm = useForm({
     type: 'LOG',
     evidence_file: null,
+    caption: '',
     narrative_content: '',
 });
+
+const selectedIsImage = computed(() => {
+    const name = evidenceForm.evidence_file?.name || '';
+    return /\.(png|jpe?g|webp)$/i.test(name);
+});
+
+const isImageFile = (fileName) => {
+    return /\.(png|jpe?g|webp)$/i.test(fileName || '');
+};
+
+const evidenceTypeLabel = (evidence) => {
+    if (evidence.type !== 'LOG') return 'Investigator Notes';
+    const ext = (evidence.file_name || '').split('.').pop()?.toLowerCase();
+    if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return 'Screenshot / Image';
+    if (ext === 'pdf') return 'PDF Document';
+    if (ext === 'docx') return 'Word Document';
+    return 'Log / Text File';
+};
 
 const switchEvidenceType = (type) => {
     evidenceMode.value = type;
@@ -54,7 +80,7 @@ const submitEvidence = () => {
         forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
-            evidenceForm.reset('evidence_file', 'narrative_content');
+            evidenceForm.reset('evidence_file', 'caption', 'narrative_content');
             const fileInput = document.getElementById('evidence_file_input');
             if (fileInput) fileInput.value = '';
         },
@@ -91,7 +117,7 @@ const formatDate = (dateStr) => {
                             :class="['type-btn', { active: evidenceMode === 'LOG' }]"
                             @click="switchEvidenceType('LOG')"
                         >
-                            Server Log File
+                            File / Screenshot
                         </button>
                         <button
                             type="button"
@@ -102,19 +128,42 @@ const formatDate = (dateStr) => {
                         </button>
                     </div>
 
-                    <div v-if="evidenceMode === 'LOG'" class="form-group">
-                        <label class="form-label" for="evidence_file_input">Evidence File</label>
-                        <input
-                            id="evidence_file_input"
-                            type="file"
-                            class="form-control file-input-control"
-                            accept=".log,.txt,.csv,.json,.pdf"
-                            @change="handleFileUpload"
-                            required
-                        />
-                        <span style="font-size: 11px; color: #64748B; margin-top: 4px; display: block;">
-                            Supported: .log, .txt, .csv, .json, .pdf (Max: 10MB)
-                        </span>
+                    <div v-if="evidenceMode === 'LOG'">
+                        <div class="form-group">
+                            <label class="form-label" for="evidence_file_input">Evidence File</label>
+                            <input
+                                id="evidence_file_input"
+                                type="file"
+                                class="form-control file-input-control"
+                                accept=".log,.txt,.csv,.json,.pdf,.docx,.png,.jpg,.jpeg,.webp"
+                                @change="handleFileUpload"
+                                required
+                            />
+                            <span style="font-size: 11px; color: #64748B; margin-top: 4px; display: block;">
+                                Supported: .log, .txt, .csv, .json, .pdf, .docx, .png, .jpg, .webp (Max: 10MB)
+                            </span>
+                            <div v-if="evidenceForm.errors.evidence_file" class="field-error">
+                                {{ evidenceForm.errors.evidence_file }}
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="evidence_caption">
+                                {{ selectedIsImage ? 'Image Description / Caption (Analyzed for Timeline)' : 'Optional Context / Caption' }}
+                            </label>
+                            <textarea
+                                id="evidence_caption"
+                                v-model="evidenceForm.caption"
+                                class="form-control"
+                                :placeholder="selectedIsImage
+                                    ? 'Describe what is shown in this screenshot (e.g. timestamps, affected dashboard, anomaly observed)...'
+                                    : 'Add optional context or notes for this document...'"
+                                :required="selectedIsImage"
+                            ></textarea>
+                            <div v-if="evidenceForm.errors.caption" class="field-error">
+                                {{ evidenceForm.errors.caption }}
+                            </div>
+                        </div>
                     </div>
 
                     <div v-else class="form-group">
@@ -151,7 +200,7 @@ const formatDate = (dateStr) => {
                         <div class="evidence-header">
                             <span class="evidence-name">{{ evidence.file_name }}</span>
                             <div class="evidence-header-actions">
-                                <span class="tag-badge tag-manual">{{ evidence.type === 'LOG' ? 'Log File' : 'Investigator Notes' }}</span>
+                                <span class="tag-badge tag-manual">{{ evidenceTypeLabel(evidence) }}</span>
                                 <button
                                     v-if="canDeleteEvidence(evidence)"
                                     type="button"
@@ -167,9 +216,24 @@ const formatDate = (dateStr) => {
                             {{ (evidence.size_bytes / 1024).toFixed(1) }} KB &bull; Uploaded by {{ evidence.uploader?.name || 'System' }} on {{ formatDate(evidence.uploaded_at) }}
                         </div>
 
+                        <div v-if="isImageFile(evidence.file_name)" class="image-evidence-wrap">
+                            <a
+                                :href="route('incidents.evidence.preview', { id: incident.id, evidenceId: evidence.id })"
+                                target="_blank"
+                                title="Open full-size image"
+                            >
+                                <img
+                                    :src="route('incidents.evidence.preview', { id: incident.id, evidenceId: evidence.id })"
+                                    :alt="evidence.file_name"
+                                    class="evidence-img-preview"
+                                    loading="lazy"
+                                />
+                            </a>
+                        </div>
+
                         <details v-if="evidence.masked_content">
                             <summary style="font-size: 11px; font-weight: 600; color: #2563EB; cursor: pointer; margin-bottom: 6px;">
-                                Preview
+                                {{ isImageFile(evidence.file_name) ? 'Description' : 'Preview' }}
                             </summary>
                             <div class="masked-preview">{{ evidence.masked_content }}</div>
                         </details>
@@ -177,6 +241,15 @@ const formatDate = (dateStr) => {
                 </div>
             </div>
         </div>
+        <ConfirmModal
+            :show="Boolean(pendingDeleteEvidence)"
+            title="Delete Evidence"
+            :message="pendingDeleteEvidence ? `Delete evidence &quot;${pendingDeleteEvidence.file_name}&quot;? This action cannot be undone.` : ''"
+            confirm-label="Delete"
+            variant="danger"
+            @confirm="confirmDeleteEvidence"
+            @cancel="pendingDeleteEvidence = null"
+        />
     </div>
 </template>
 
@@ -362,6 +435,23 @@ textarea.form-control {
     font-size: 11px;
     color: #64748B;
     margin-bottom: 6px;
+}
+.image-evidence-wrap {
+    margin: 8px 0;
+}
+.evidence-img-preview {
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 6px;
+    border: 1px solid #E2E8F0;
+    object-fit: contain;
+    background: #FFFFFF;
+    display: block;
+}
+.field-error {
+    color: #DC2626;
+    font-size: 11px;
+    margin-top: 4px;
 }
 .masked-preview {
     background: #FFFFFF;

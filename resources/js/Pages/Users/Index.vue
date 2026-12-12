@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ConfirmModal from '@/Components/Common/ConfirmModal.vue';
 
 const props = defineProps({
     users: {
@@ -78,9 +79,16 @@ const submitResetPassword = () => {
     });
 };
 
+const toggleTargetUser = ref(null);
+
 const toggleActive = (u) => {
-    const actionText = u.is_active ? 'deactivate' : 'activate';
-    if (!confirm(`Are you sure you want to ${actionText} account "${u.name}"?`)) return;
+    toggleTargetUser.value = u;
+};
+
+const confirmToggleActive = () => {
+    if (!toggleTargetUser.value) return;
+    const u = toggleTargetUser.value;
+    toggleTargetUser.value = null;
     router.post(route('users.toggle-active', u.id), {}, { preserveScroll: true });
 };
 
@@ -243,6 +251,15 @@ const rolePillClass = (role) => {
                 </form>
             </div>
         </div>
+        <ConfirmModal
+            :show="Boolean(toggleTargetUser)"
+            :title="toggleTargetUser?.is_active ? 'Deactivate User Account' : 'Activate User Account'"
+            :message="toggleTargetUser ? `Are you sure you want to ${toggleTargetUser.is_active ? 'deactivate' : 'activate'} account &quot;${toggleTargetUser.name}&quot;?` : ''"
+            :confirm-label="toggleTargetUser?.is_active ? 'Deactivate' : 'Activate'"
+            :variant="toggleTargetUser?.is_active ? 'danger' : 'primary'"
+            @confirm="confirmToggleActive"
+            @cancel="toggleTargetUser = null"
+        />
     </AppLayout>
 </template>
 
