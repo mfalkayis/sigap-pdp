@@ -11,14 +11,17 @@ use App\Models\Evidence;
 use App\Models\Incident;
 use App\Models\TimelineEntry;
 use App\Services\DataMaskingService;
+use App\Services\DocumentTextExtractor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 class EvidenceController extends Controller
 {
     public function __construct(
         protected DataMaskingService $dataMaskingService,
-        protected AiServiceInterface $aiService
+        protected AiServiceInterface $aiService,
+        protected DocumentTextExtractor $documentTextExtractor
     ) {}
 
     /**
@@ -44,16 +47,27 @@ class EvidenceController extends Controller
             $sizeBytes = $file->getSize();
             $filePath = $file->store('evidences/' . $incident->id, 'local');
             $extension = strtolower($file->getClientOriginalExtension());
+            $caption = trim((string) ($validated['caption'] ?? ''));
+            $maxBytes = 1024 * 1024; // 1MB
 
-            if ($extension === 'pdf') {
-                $content = "[Binary Document: {$fileName} safely archived to storage path {$filePath}]";
+            if ($this->documentTextExtractor->isImageExtension($extension)) {
+                // Gambar tidak dikirim ke AI eksternal (NFR-18); hanya caption investigator yang disensor PII & dianalisis AI
+                $content = $caption !== ''
+                    ? "[Image Evidence: {$fileName}]\n\nInvestigator Description:\n{$caption}"
+                    : "[Image Evidence: {$fileName} securely archived on server.]";
+            } elseif ($extension === 'pdf') {
+                $extracted = $this->documentTextExtractor->extractFromPdf($file->getRealPath(), $fileName, $maxBytes);
+                $content = $caption !== '' ? "Investigator Note: {$caption}\n\n{$extracted}" : $extracted;
+            } elseif ($extension === 'docx') {
+                $extracted = $this->documentTextExtractor->extractFromDocx($file->getRealPath(), $fileName, $maxBytes);
+                $content = $caption !== '' ? "Investigator Note: {$caption}\n\n{$extracted}" : $extracted;
             } else {
                 // Batasi pembacaan buffer teks maksimal 1MB untuk proteksi RAM server & database
-                $maxBytes = 1024 * 1024; // 1MB
-                $content = file_get_contents($file->getRealPath(), false, null, 0, $maxBytes);
+                $rawText = file_get_contents($file->getRealPath(), false, null, 0, $maxBytes);
                 if ($sizeBytes > $maxBytes) {
-                    $content .= "\n\n[Content truncated: log preview capped at 1MB for server memory safety. Complete log archived on disk storage.]";
+                    $rawText .= "\n\n[Content truncated: log preview capped at 1MB for server memory safety. Complete log archived on disk storage.]";
                 }
+                $content = $caption !== '' ? "Investigator Note: {$caption}\n\n{$rawText}" : $rawText;
             }
         } else {
             $fileName = 'Investigation Narrative Entry';
@@ -154,5 +168,25 @@ class EvidenceController extends Controller
 
         return redirect()->route('incidents.show', $incident->id)
             ->with('success', "Evidence \"{$fileName}\" has been removed.");
+    }
+
+    /**
+     * Menyajikan berkas gambar bukti secara aman hanya bagi pengguna yang berhak mengakses insiden.
+     */
+    public function preview(\Illuminate\Http\Request $request, int $incidentId, int $evidenceId): Response
+    {
+        $incident = Incident::findOrFail($incidentId);
+
+        if (! $incident->isAccessibleBy($request->user())) {
+            abort(403, 'You are not authorized to view this evidence.');
+        }
+
+        $evidence = Evidence::where('incident_id', $incident->id)->findOrFail($evidenceId);
+
+        if (! $evidence->file_path || ! \Illuminate\Support\Facades\Storage::disk('local')->exists($evidence->file_path)) {
+            abort(404);
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($evidence->file_path);
     }
 }
