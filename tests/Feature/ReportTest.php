@@ -367,4 +367,28 @@ class ReportTest extends TestCase
             'dpo_title' => 'Chief Data Protection Officer',
         ]);
     }
+
+    /**
+     * Skenario 13: DPO dapat men-generate draf laporan menggunakan AI dan tercatat di ai_request_logs.
+     */
+    public function test_dpo_can_generate_ai_report_draft_and_logs_ai_request(): void
+    {
+        $response = $this->actingAs($this->dpo)->post("/incidents/{$this->incident->id}/reports", [
+            'type' => ReportType::PDPC->value,
+            'generator_type' => 'AI',
+        ]);
+
+        $response->assertRedirect("/incidents/{$this->incident->id}");
+
+        $draft = ReportDraft::where('incident_id', $this->incident->id)
+            ->where('type', ReportType::PDPC)
+            ->firstOrFail();
+
+        $this->assertEquals('AI', $draft->generated_by->value);
+        $this->assertNotEmpty(trim($draft->content));
+        $this->assertDatabaseHas('ai_request_logs', [
+            'incident_id' => $this->incident->id,
+            'feature' => \App\Enums\AiFeature::REPORT_DRAFTING->value,
+        ]);
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\AiServiceInterface;
 use App\Enums\HarmCategory;
 use App\Enums\IncidentStatus;
 use App\Enums\ReportGeneratorType;
@@ -16,8 +17,12 @@ use InvalidArgumentException;
 
 class ReportGenerationService
 {
+    public function __construct(
+        protected AiServiceInterface $aiService
+    ) {}
+
     /**
-     * Generate draf laporan baru atau perbarui draf yang ada.
+     * Generate draf laporan baru atau perbarui draf yang ada (Template deterministik atau Gemini AI dengan fallback).
      */
     public function generate(
         Incident $incident,
@@ -27,13 +32,20 @@ class ReportGenerationService
     ): ReportDraft {
         $this->validatePrerequisites($incident, $type);
 
-        $incident->loadMissing(['timelineEntries', 'evidences', 'latestAssessment', 'creator']);
+        $incident->loadMissing(['organization', 'timelineEntries', 'evidences', 'latestAssessment', 'creator']);
 
-        $content = match ($type) {
-            ReportType::PDPC => $this->generatePdpcReport($incident),
-            ReportType::INDIVIDUAL => $this->generateIndividualNotification($incident),
-            ReportType::EXECUTIVE => $this->generateExecutiveSummary($incident),
-        };
+        $content = '';
+        if ($generatorType === ReportGeneratorType::AI) {
+            $content = trim($this->aiService->generateReportNarration($incident, $type));
+        }
+
+        if ($content === '') {
+            $content = match ($type) {
+                ReportType::PDPC => $this->generatePdpcReport($incident),
+                ReportType::INDIVIDUAL => $this->generateIndividualNotification($incident),
+                ReportType::EXECUTIVE => $this->generateExecutiveSummary($incident),
+            };
+        }
 
         return DB::transaction(function () use ($incident, $type, $content, $user, $generatorType) {
             $draft = ReportDraft::where('incident_id', $incident->id)
