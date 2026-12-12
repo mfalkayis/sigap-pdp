@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.0] - 2026-12-13
+
+### Added
+- **Real Gemini AI Report Drafting**: Wired `GeminiAiService::generateReportNarration()` for PDPC, Individual Notice, and Executive Summary reports using PII-sanitized incident records, token/latency logging in `ai_request_logs`, and automatic template fallback.
+- **PDF, DOCX & Screenshot Evidence Ingestion**: Added selectable-text PDF extraction (`smalot/pdfparser`), native PHP `.docx` paragraph extraction, and Screenshot/Image uploads with PII-masked investigator captions and organization-scoped secure image preview (`/incidents/{id}/evidence/{evidenceId}/preview`).
+- **Customizable Organization Letterhead & Formal Corporate PDF**: Added organization branding fields (`logo_path`, `address`, `phone`, `website`, `dpo_title`), `POST /organization/letterhead` endpoint, live **Customize Letterhead** modal, and **A4 / US Letter / F4** paper size selector on the redesigned 100% English corporate Print/PDF report.
+- **Custom Confirmation Modals (`ConfirmModal.vue`)**: Replaced 100% of native browser `confirm()` dialogs across Evidence, Reports, Staff Assignment, Users, and Billing.
+
+### Changed
+- Disabled the duplicate Inertia loading spinner (`showSpinner: false`), keeping only the single horizontal progress bar.
+- Standardized remaining UI and report strings to 100% English.
+
+### Performance
+- Added 30-second shared-prop caching for workspace subscription usage and user notifications in `HandleInertiaRequests`.
+- Enabled Inertia v3 hover `prefetch` on primary navigation links, production OPcache zero-stat (`opcache.validate_timestamps=0`), and Nginx Gzip compression.
+
+---
+
 ## [1.1.0] - 2026-12-05
 
 ### Added
