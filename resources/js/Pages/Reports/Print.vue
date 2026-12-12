@@ -1,627 +1,998 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { ref, computed, watch } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import BrandLogo from '@/Components/Common/BrandLogo.vue';
 
 const props = defineProps({
-    incident: {
-        type: Object,
-        required: true,
-    },
-    draft: {
-        type: Object,
-        required: true,
-    },
-    htmlContent: {
-        type: String,
-        required: true,
-    },
-    dpo: {
-        type: Object,
-        required: true,
-    },
-    printedAt: {
-        type: String,
-        required: true,
-    },
+    incident: { type: Object, required: true },
+    draft: { type: Object, required: true },
+    htmlContent: { type: String, required: true },
+    dpo: { type: Object, required: true },
+    organization: { type: Object, default: null },
+    printedAt: { type: String, required: true },
+    appVersion: { type: String, default: '1.1.0' },
 });
+
+const paperSize = ref('A4'); // 'A4' | 'Letter' | 'F4'
+const showLetterheadModal = ref(false);
+
+const letterheadForm = useForm({
+    name: props.organization?.name || 'Organization Name',
+    address: props.organization?.address || '',
+    phone: props.organization?.phone || '',
+    website: props.organization?.website || '',
+    dpo_title: props.organization?.dpo_title || 'Data Protection Officer',
+    logo: null,
+    remove_logo: false,
+});
+
+watch(
+    () => props.organization,
+    (org) => {
+        if (!org) return;
+        letterheadForm.name = org.name || '';
+        letterheadForm.address = org.address || '';
+        letterheadForm.phone = org.phone || '';
+        letterheadForm.website = org.website || '';
+        letterheadForm.dpo_title = org.dpo_title || 'Data Protection Officer';
+        letterheadForm.logo = null;
+        letterheadForm.remove_logo = false;
+    }
+);
+
+const onLogoSelected = (e) => {
+    const file = e.target.files?.[0] || null;
+    letterheadForm.logo = file;
+    if (file) letterheadForm.remove_logo = false;
+};
+
+const saveLetterhead = () => {
+    letterheadForm.post(route('organization.letterhead.update'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            showLetterheadModal.value = false;
+        },
+    });
+};
 
 const triggerPrint = () => {
     window.print();
 };
 
-const formatReportType = (type) => {
-    switch (type) {
+const reportMeta = computed(() => {
+    switch (props.draft.type) {
         case 'PDPC':
-            return 'Laporan Notifikasi Resmi Otoritas PDP (Pasal 46 Ayat 1 & 2)';
+            return {
+                title: 'Statutory Personal Data Breach Notification',
+                addressee: 'Personal Data Protection Commission (PDPC) / Supervisory Authority',
+                subject: `Formal Notification of Personal Data Breach — Incident ${props.incident.code}`,
+                classification: 'STRICTLY CONFIDENTIAL — REGULATORY SUBMISSION',
+            };
         case 'INDIVIDUAL':
-            return 'Pemberitahuan Tertulis Subjek Data Pribadi (Pasal 46 Ayat 1 Huruf b)';
+            return {
+                title: 'Data Security Incident Notification to Affected Individuals',
+                addressee: 'Affected Data Subjects / Customers',
+                subject: `Important Notice of Data Security Incident — Reference ${props.incident.code}`,
+                classification: 'CONFIDENTIAL — INDIVIDUAL NOTICE',
+            };
         case 'EXECUTIVE':
-            return 'Ringkasan Eksekutif Dewan Direksi & Manajemen';
+            return {
+                title: 'Executive Compliance & Risk Briefing',
+                addressee: 'Board of Directors & Executive Leadership',
+                subject: `Executive Breach Impact Briefing — Incident ${props.incident.code}`,
+                classification: 'CONFIDENTIAL — INTERNAL GOVERNANCE',
+            };
         default:
-            return type;
+            return {
+                title: 'Official Personal Data Breach Report',
+                addressee: 'Authorized Compliance Recipients',
+                subject: `Personal Data Breach Report — ${props.incident.code}`,
+                classification: 'STRICTLY CONFIDENTIAL',
+            };
     }
-};
+});
+
+const paperDimensions = computed(() => {
+    switch (paperSize.value) {
+        case 'Letter':
+            return { width: '215.9mm', minHeight: '279.4mm', cssSize: 'letter' };
+        case 'F4':
+            return { width: '215mm', minHeight: '330mm', cssSize: '215mm 330mm' };
+        default:
+            return { width: '210mm', minHeight: '297mm', cssSize: 'A4' };
+    }
+});
+
+const dynamicPageStyle = computed(() => `@page { size: ${paperDimensions.value.cssSize}; margin: 18mm 20mm; }`);
+
+const orgName = computed(() => props.organization?.name || 'Data Controller Organization');
+const orgAddress = computed(() => props.organization?.address || 'Office of the Data Protection Officer');
+const orgContactLine = computed(() => {
+    const parts = [];
+    if (props.organization?.phone) parts.push(`Tel: ${props.organization.phone}`);
+    if (props.dpo?.email) parts.push(`Email: ${props.dpo.email}`);
+    if (props.organization?.website) parts.push(props.organization.website);
+    return parts.join('  |  ');
+});
+
+const affectedIndividualsDisplay = computed(() => {
+    const count = props.incident.confirmed_affected ?? props.incident.estimated_affected ?? 0;
+    return `${Number(count).toLocaleString('en-US')} individual(s)`;
+});
+
+const notifiabilityDisplay = computed(() => {
+    const status = props.incident.latest_assessment?.notifiable_status || props.incident.status;
+    return status === 'NOTIFIABLE' || props.incident.status === 'COMPLETED'
+        ? 'Mandatory Statutory Notification (72-Hour Mandate)'
+        : 'Internal Containment Record';
+});
+
+const harmDisplay = computed(() => {
+    const a = props.incident.latest_assessment;
+    if (!a) return 'Under Assessment';
+    const score = a.harm_score !== null && a.harm_score !== undefined ? Number(a.harm_score).toFixed(2) : '0.00';
+    return `${a.harm_category || 'LOW'} RISK (Score: ${score})`;
+});
+
+const formattedDiscoveryDate = computed(() => {
+    if (!props.incident.discovered_at) return '-';
+    return new Date(props.incident.discovered_at).toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    });
+});
+
+const dateOnly = computed(() => props.printedAt.split(',')[0]);
 </script>
 
 <template>
-    <Head :title="`${incident.code} - Official Document (${draft.type})`" />
+    <Head :title="`${incident.code} — ${reportMeta.title}`" />
 
-    <div class="print-container">
-        <!-- Floating Action Bar (Hanya tampil di layar, disembunyikan saat cetak) -->
+    <component :is="'style'">{{ dynamicPageStyle }}</component>
+
+    <div class="print-workspace">
+        <!-- Interactive Print & Customization Toolbar (Hidden when printing) -->
         <header class="action-bar no-print">
             <div class="action-left">
                 <Link :href="route('incidents.show', incident.id)" class="btn-back">
-                    ← Kembali ke Detail Insiden
+                    Back to Incident
                 </Link>
                 <div class="doc-meta-badge">
                     <span class="badge-code">{{ incident.code }}</span>
                     <span :class="['badge-status', draft.status === 'FINAL' ? 'status-final' : 'status-draft']">
-                        {{ draft.status === 'FINAL' ? 'DOKUMEN FINAL' : 'DRAF REVISI' }}
+                        {{ draft.status === 'FINAL' ? 'FINAL APPROVED' : 'DRAFT REVISION' }}
                     </span>
                     <span class="badge-rev">Rev #{{ draft.versions?.[0]?.version_no || 1 }}</span>
                 </div>
             </div>
 
             <div class="action-right">
-                <span class="print-hint">Pada dialog printer, pilih <strong>Destination: Save as PDF</strong></span>
+                <div class="paper-picker" role="group" aria-label="Paper size">
+                    <button
+                        v-for="size in ['A4', 'Letter', 'F4']"
+                        :key="size"
+                        type="button"
+                        :class="['paper-btn', { active: paperSize === size }]"
+                        @click="paperSize = size"
+                    >
+                        {{ size }}
+                    </button>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-letterhead"
+                    @click="showLetterheadModal = true"
+                >
+                    Customize Letterhead
+                </button>
+
                 <button type="button" class="btn-print" @click="triggerPrint">
-                    Cetak / Simpan PDF
+                    Print / Save PDF
                 </button>
             </div>
         </header>
 
-        <!-- Kertas Lembar Dokumen Resmi (Format A4) -->
-        <main class="page-sheet">
-            <!-- Kop Surat Resmi Pengendali Data Pribadi -->
-            <header class="doc-letterhead">
-                <div class="letterhead-brand">
-                    <div class="brand-emblem">PDP</div>
-                    <div class="brand-text">
-                        <h1 class="institution-name">SISTEM INFORMASI & OTOMATISASI LAPORAN INSIDEN PDP</h1>
-                        <p class="institution-sub">UNIT KERJA DATA PROTECTION OFFICER (DPO) & TIM TANGGAP DARURAT SIBER</p>
-                        <p class="institution-legal">Sesuai Ketentuan Undang-Undang Republik Indonesia Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi</p>
+        <!-- Formal Corporate Document Sheet -->
+        <main
+            class="page-sheet"
+            :style="{ width: paperDimensions.width, minHeight: paperDimensions.minHeight }"
+        >
+            <!-- 1. Official Corporate Letterhead -->
+            <header class="corporate-letterhead">
+                <div class="letterhead-left">
+                    <img
+                        v-if="organization?.logo_url"
+                        :src="organization.logo_url"
+                        :alt="`${orgName} logo`"
+                        class="org-logo-img"
+                    />
+                    <BrandLogo v-else :size="44" />
+                    <div class="org-identity">
+                        <div class="org-name">{{ orgName }}</div>
+                        <div class="org-address">{{ orgAddress }}</div>
+                        <div v-if="orgContactLine" class="org-contact">{{ orgContactLine }}</div>
                     </div>
                 </div>
-                <div class="letterhead-divider"></div>
+                <div class="letterhead-right">
+                    <div class="doc-classification">{{ reportMeta.classification }}</div>
+                    <div class="doc-ref-code">REF: {{ incident.code }}/R{{ draft.versions?.[0]?.version_no || 1 }}/{{ new Date().getFullYear() }}</div>
+                </div>
             </header>
 
-            <!-- Metadata Dokumen & Nomor Berkas -->
-            <section class="doc-reference-bar">
-                <div class="ref-col">
-                    <div class="ref-row">
-                        <span class="ref-label">Nomor Surat :</span>
-                        <span class="ref-value">SP-PDP/{{ incident.code }}/{{ draft.id }}/{{ new Date().getFullYear() }}</span>
-                    </div>
-                    <div class="ref-row">
-                        <span class="ref-label">Sifat :</span>
-                        <span class="ref-value text-red"><strong>RAHASIA (STRICTLY CONFIDENTIAL)</strong></span>
-                    </div>
-                    <div class="ref-row">
-                        <span class="ref-label">Klasifikasi :</span>
-                        <span class="ref-value">{{ formatReportType(draft.type) }}</span>
-                    </div>
+            <div class="letterhead-rule"></div>
+
+            <!-- 2. Formal Correspondence Header Block -->
+            <section class="correspondence-block">
+                <div class="corr-row">
+                    <span class="corr-label">Date of Issue</span>
+                    <span class="corr-value">{{ printedAt }}</span>
                 </div>
-                <div class="ref-col text-right">
-                    <div class="ref-row">
-                        <span class="ref-label">Tanggal Terbit :</span>
-                        <span class="ref-value">{{ printedAt }}</span>
-                    </div>
-                    <div class="ref-row">
-                        <span class="ref-label">Status Keabsahan :</span>
-                        <span class="ref-value">
-                            <strong :class="draft.status === 'FINAL' ? 'text-green' : 'text-amber'">
-                                {{ draft.status === 'FINAL' ? 'TERVERIFIKASI RESMI' : 'DRAF SEMENTARA' }}
-                            </strong>
+                <div class="corr-row">
+                    <span class="corr-label">To</span>
+                    <span class="corr-value"><strong>{{ reportMeta.addressee }}</strong></span>
+                </div>
+                <div class="corr-row">
+                    <span class="corr-label">From</span>
+                    <span class="corr-value">{{ dpo.name }}, {{ organization?.dpo_title || 'Data Protection Officer' }} — {{ orgName }}</span>
+                </div>
+                <div class="corr-row">
+                    <span class="corr-label">Subject</span>
+                    <span class="corr-value"><strong>{{ reportMeta.subject }}</strong></span>
+                </div>
+                <div class="corr-row">
+                    <span class="corr-label">Document Status</span>
+                    <span class="corr-value">
+                        <span :class="draft.status === 'FINAL' ? 'status-text-final' : 'status-text-draft'">
+                            {{ draft.status === 'FINAL' ? 'FINAL — APPROVED FOR SUBMISSION' : 'PRELIMINARY DRAFT — FOR INTERNAL REVIEW' }}
                         </span>
-                    </div>
-                    <div class="ref-row">
-                        <span class="ref-label">Sistem Pelapor :</span>
-                        <span class="ref-value">SiGAP-PDP v1.0 (Audit Trail Verified)</span>
-                    </div>
+                    </span>
                 </div>
             </section>
 
-            <!-- Ringkasan Parameter Hukum Insiden -->
-            <section class="executive-summary-box">
-                <h2 class="box-title">RINGKASAN PARAMETER INSIDEN & STATUS KEPATUHAN</h2>
-                <div class="box-grid">
-                    <div class="grid-item">
-                        <span class="item-label">ID / Kode Insiden</span>
-                        <span class="item-value font-mono">{{ incident.code }}</span>
-                    </div>
-                    <div class="grid-item">
-                        <span class="item-label">Waktu Deteksi Awal</span>
-                        <span class="item-value font-mono">{{ incident.discovered_at || '-' }}</span>
-                    </div>
-                    <div class="grid-item">
-                        <span class="item-label">Infrastruktur / Sistem</span>
-                        <span class="item-value">{{ incident.affected_system || '-' }}</span>
-                    </div>
-                    <div class="grid-item">
-                        <span class="item-label">Kewajiban Lapor (UU PDP)</span>
-                        <span class="item-value font-bold text-red">
-                            {{ incident.latest_assessment?.is_notifiable ? 'WAJIB LAPOR KE OTORITAS' : 'INTERNAL RECORD' }}
-                        </span>
-                    </div>
-                    <div class="grid-item">
-                        <span class="item-label">Estimasi Subjek Data Terdampak</span>
-                        <span class="item-value font-bold">
-                            {{ incident.latest_assessment?.confirmed_affected_count?.toLocaleString() || incident.estimated_affected_individuals || '0' }} Individu
-                        </span>
-                    </div>
-                    <div class="grid-item">
-                        <span class="item-label">Tingkat Risiko Kerugian</span>
-                        <span class="item-value font-bold">
-                            {{ incident.latest_assessment?.harm_category || 'Assessed' }} (Harm Score: {{ incident.latest_assessment?.calculated_harm_score || '0' }})
-                        </span>
-                    </div>
-                </div>
+            <!-- 3. Structured Statutory Summary Table -->
+            <section class="summary-section">
+                <h2 class="section-caption">Incident Compliance Summary</h2>
+                <table class="summary-table">
+                    <tbody>
+                        <tr>
+                            <th>Incident Reference</th>
+                            <td class="mono">{{ incident.code }}</td>
+                            <th>Discovery Timestamp</th>
+                            <td>{{ formattedDiscoveryDate }}</td>
+                        </tr>
+                        <tr>
+                            <th>Affected System</th>
+                            <td>{{ incident.affected_system || '-' }}</td>
+                            <th>Affected Individuals</th>
+                            <td><strong>{{ affectedIndividualsDisplay }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Statutory Threshold</th>
+                            <td>{{ notifiabilityDisplay }}</td>
+                            <th>Assessed Harm Level</th>
+                            <td><strong>{{ harmDisplay }}</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
             </section>
 
-            <!-- Isi Utama Dokumen Hasil Konversi Markdown ke Semantic HTML -->
-            <article class="report-content" v-html="htmlContent"></article>
+            <!-- 4. Formal Report Body (Parsed Markdown) -->
+            <article class="report-body" v-html="htmlContent"></article>
 
-            <!-- Blok Tanda Tangan & Pengesahan DPO (Human-in-the-Loop) -->
-            <footer class="doc-signature-section">
-                <div class="sign-meta">
-                    <p class="sign-city">Jakarta / Lokasi Pengendali Data, {{ printedAt.split(',')[0] }}</p>
-                    <p class="sign-role">Pejabat Pelindung Data Pribadi (Data Protection Officer)</p>
-                    
-                    <!-- Stempel Digital / Segel Verifikasi Dokumen -->
-                    <div :class="['digital-stamp', draft.status === 'FINAL' ? 'stamp-final' : 'stamp-draft']">
-                        <div class="stamp-inner">
-                            <span class="stamp-org">SiGAP-PDP VERIFIED</span>
-                            <span class="stamp-status">{{ draft.status === 'FINAL' ? 'DOKUMEN RESMI FINAL' : 'DRAF PENELITIAN' }}</span>
-                            <span class="stamp-date">{{ printedAt }}</span>
+            <!-- 5. Formal DPO Attestation & Sign-Off Block -->
+            <footer class="signoff-section">
+                <div class="signoff-col">
+                    <p class="signoff-closing">Respectfully submitted,</p>
+                    <div class="signature-space"></div>
+                    <div class="signoff-name">{{ dpo.name }}</div>
+                    <div class="signoff-title">{{ organization?.dpo_title || 'Data Protection Officer' }}</div>
+                    <div class="signoff-org">{{ orgName }}</div>
+                    <div class="signoff-contact">{{ dpo.email }}</div>
+                    <div class="signoff-date">Issued on {{ dateOnly }}</div>
+                </div>
+
+                <div class="verification-box">
+                    <div class="verif-header">DOCUMENT INTEGRITY RECORD</div>
+                    <div class="verif-line"><strong>Status:</strong> {{ draft.status === 'FINAL' ? 'FINALIZED & LOCKED' : 'WORKING DRAFT' }}</div>
+                    <div class="verif-line"><strong>Revision:</strong> #{{ draft.versions?.[0]?.version_no || 1 }}</div>
+                    <div class="verif-line"><strong>Reference:</strong> {{ incident.code }}</div>
+                    <div class="verif-line"><strong>Generated By:</strong> SiGAP-PDP v{{ appVersion }}</div>
+                </div>
+            </footer>
+
+            <div class="legal-footer">
+                This document is prepared for statutory personal data breach compliance under applicable data protection legislation (including PDPA Section 26D and equivalent 72-hour notification mandates). Unauthorized reproduction or disclosure is prohibited.
+            </div>
+        </main>
+
+        <!-- Customize Organization Letterhead Modal -->
+        <div
+            v-if="showLetterheadModal"
+            class="modal-backdrop no-print"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Customize Organization Letterhead"
+            @click.self="showLetterheadModal = false"
+        >
+            <div class="modal-box">
+                <h2 class="modal-title">Customize Organization Letterhead</h2>
+                <p class="modal-desc">
+                    Update your company branding, contact details, and logo. Changes immediately apply to all official reports generated in your workspace.
+                </p>
+
+                <form @submit.prevent="saveLetterhead">
+                    <div class="form-group">
+                        <label>Organization / Company Name</label>
+                        <input v-model="letterheadForm.name" type="text" required placeholder="e.g. Acme Financial Pte. Ltd." />
+                        <div v-if="letterheadForm.errors.name" class="field-error">{{ letterheadForm.errors.name }}</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Official Corporate Address</label>
+                        <textarea v-model="letterheadForm.address" rows="2" placeholder="e.g. 10 Marina Boulevard, #14-01, Singapore 018983"></textarea>
+                    </div>
+
+                    <div class="form-row-two">
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input v-model="letterheadForm.phone" type="text" placeholder="e.g. +65 6123 4567" />
+                        </div>
+                        <div class="form-group">
+                            <label>Website</label>
+                            <input v-model="letterheadForm.website" type="text" placeholder="e.g. https://acme.com" />
                         </div>
                     </div>
 
-                    <p class="sign-name"><strong><u>{{ dpo.name }}</u></strong></p>
-                    <p class="sign-credential">NIP / Kredensial DPO: DPO-ID-{{ dpo.id }} | {{ dpo.email }}</p>
-                </div>
+                    <div class="form-group">
+                        <label>Signatory Title (DPO)</label>
+                        <input v-model="letterheadForm.dpo_title" type="text" placeholder="e.g. Data Protection Officer" />
+                    </div>
 
-                <div class="legal-disclaimer">
-                    <p>
-                        Dokumen ini digenerate dan diverifikasi secara resmi melalui sistem otomasi pelaporan insiden SiGAP-PDP
-                        berdasarkan data telemetri, ekstraksi log forensik berbasis AI, serta penelaahan hukum oleh Pejabat Pelindung Data Pribadi.
-                        Segala bentuk pemalsuan atau manipulasi dokumen ini tunduk pada ketentuan hukum pidana dan administratif yang berlaku.
-                    </p>
-                </div>
-            </footer>
-        </main>
+                    <div class="form-group">
+                        <label>Company Logo (.png, .jpg, .svg — Max 2MB)</label>
+                        <input
+                            type="file"
+                            accept=".png,.jpg,.jpeg,.svg,.webp"
+                            class="file-input"
+                            @change="onLogoSelected"
+                        />
+                        <label v-if="organization?.logo_url" class="remove-logo-check">
+                            <input v-model="letterheadForm.remove_logo" type="checkbox" />
+                            <span>Remove current custom logo (revert to default emblem)</span>
+                        </label>
+                        <div v-if="letterheadForm.errors.logo" class="field-error">{{ letterheadForm.errors.logo }}</div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="button" class="btn-cancel" @click="showLetterheadModal = false">Cancel</button>
+                        <button type="submit" class="btn-save" :disabled="letterheadForm.processing">
+                            {{ letterheadForm.processing ? 'Saving...' : 'Save Letterhead' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </template>
 
 <style scoped>
-/* Kontainer Layar Utama */
-.print-container {
-    background-color: #0F172A;
+.print-workspace {
     min-height: 100vh;
-    padding-bottom: 60px;
+    background: #E2E8F0;
+    padding-bottom: 56px;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: #1E293B;
+    color: #0F172A;
 }
 
-/* Floating Action Bar */
+/* Toolbar */
 .action-bar {
     position: sticky;
     top: 0;
-    z-index: 50;
+    z-index: 40;
+    background: #0F172A;
+    color: #FFFFFF;
+    padding: 12px 24px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 14px 28px;
-    background-color: #1E293B;
-    border-bottom: 1px solid #334155;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    gap: 16px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
 }
-.action-left {
+
+.action-left,
+.action-right {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
 }
+
 .btn-back {
-    color: #94A3B8;
+    color: #CBD5E1;
     text-decoration: none;
     font-size: 13px;
     font-weight: 600;
-    transition: color 0.15s ease;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    transition: all 0.15s ease;
 }
+
 .btn-back:hover {
     color: #FFFFFF;
+    border-color: #64748B;
+    background: #1E293B;
 }
+
 .doc-meta-badge {
     display: flex;
     align-items: center;
     gap: 8px;
 }
+
 .badge-code {
-    background: #0F172A;
-    color: #38BDF8;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    background: #1E293B;
+    color: #F8FAFC;
     padding: 4px 8px;
     border-radius: 4px;
-    font-size: 11px;
-    font-family: monospace;
-    font-weight: 700;
-    border: 1px solid #0284C7;
 }
+
 .badge-status {
-    padding: 4px 8px;
-    border-radius: 4px;
     font-size: 11px;
     font-weight: 700;
-}
-.status-final {
-    background: #064E3B;
-    color: #34D399;
-    border: 1px solid #059669;
-}
-.status-draft {
-    background: #78350F;
-    color: #FBBF24;
-    border: 1px solid #D97706;
-}
-.badge-rev {
-    background: #334155;
-    color: #E2E8F0;
-    padding: 4px 8px;
+    padding: 4px 9px;
     border-radius: 4px;
-    font-size: 11px;
+    letter-spacing: 0.04em;
+}
+
+.status-final {
+    background: #065F46;
+    color: #ECFDF5;
+}
+
+.status-draft {
+    background: #92400E;
+    color: #FEF3C7;
+}
+
+.badge-rev {
+    font-size: 11.5px;
+    color: #94A3B8;
     font-weight: 600;
 }
 
-.action-right {
-    display: flex;
-    align-items: center;
-    gap: 16px;
+.paper-picker {
+    display: inline-flex;
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 2px;
 }
-.print-hint {
+
+.paper-btn {
+    background: transparent;
+    border: none;
     color: #94A3B8;
     font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
 }
+
+.paper-btn.active {
+    background: #FFFFFF;
+    color: #0F172A;
+}
+
+.btn-letterhead {
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid #475569;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-letterhead:hover {
+    background: #334155;
+}
+
 .btn-print {
-    background-color: #2563EB;
+    background: #2563EB;
     color: #FFFFFF;
     border: none;
-    padding: 8px 20px;
+    padding: 8px 16px;
     border-radius: 6px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
-    transition: background-color 0.15s ease, transform 0.1s ease;
 }
+
 .btn-print:hover {
-    background-color: #1D4ED8;
-    transform: translateY(-1px);
+    background: #1D4ED8;
 }
 
-/* Lembar Kertas Dokumen (A4 Proportion) */
+/* Paper Sheet */
 .page-sheet {
-    max-width: 210mm;
-    margin: 32px auto;
-    background-color: #FFFFFF;
-    padding: 22mm 20mm;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
-    border-radius: 4px;
+    margin: 28px auto 0 auto;
+    background: #FFFFFF;
     box-sizing: border-box;
-    line-height: 1.6;
+    padding: 20mm 20mm 18mm 20mm;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    border: 1px solid #CBD5E1;
 }
 
-/* Kop Surat */
-.doc-letterhead {
-    margin-bottom: 20px;
-}
-.letterhead-brand {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    margin-bottom: 14px;
-}
-.brand-emblem {
-    width: 62px;
-    height: 62px;
-    background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
-    color: #FFFFFF;
-    font-size: 22px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-    letter-spacing: 1px;
-    border: 2px solid #DBEAFE;
-}
-.brand-text {
-    flex: 1;
-}
-.institution-name {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 800;
-    color: #0F172A;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-}
-.institution-sub {
-    margin: 2px 0 0 0;
-    font-size: 12px;
-    font-weight: 700;
-    color: #2563EB;
-}
-.institution-legal {
-    margin: 2px 0 0 0;
-    font-size: 10px;
-    color: #64748B;
-}
-.letterhead-divider {
-    border-top: 3px solid #0F172A;
-    border-bottom: 1px solid #0F172A;
-    height: 3px;
-    margin-top: 10px;
-}
-
-/* Metadata Baris Referensi Surat */
-.doc-reference-bar {
+/* 1. Corporate Letterhead */
+.corporate-letterhead {
     display: flex;
     justify-content: space-between;
-    font-size: 11px;
-    margin-bottom: 22px;
-    padding-bottom: 12px;
-    border-bottom: 1px dashed #CBD5E1;
-}
-.ref-row {
-    margin-bottom: 4px;
-}
-.ref-label {
-    color: #64748B;
-    display: inline-block;
-    width: 110px;
-}
-.ref-value {
-    color: #0F172A;
-}
-.text-right {
-    text-align: right;
-}
-.text-red {
-    color: #DC2626;
-}
-.text-green {
-    color: #059669;
-}
-.text-amber {
-    color: #D97706;
-}
-.font-mono {
-    font-family: monospace;
-}
-.font-bold {
-    font-weight: 700;
+    align-items: flex-start;
+    gap: 20px;
 }
 
-/* Kotak Parameter Eksekutif */
-.executive-summary-box {
-    background-color: #F8FAFC;
-    border: 1px solid #CBD5E1;
-    border-left: 4px solid #2563EB;
-    padding: 12px 16px;
-    margin-bottom: 24px;
-    border-radius: 4px;
+.letterhead-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
 }
-.box-title {
-    margin: 0 0 10px 0;
-    font-size: 11px;
+
+.org-logo-img {
+    max-width: 56px;
+    max-height: 56px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.org-name {
+    font-size: 17px;
     font-weight: 800;
-    color: #1E293B;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    color: #0F172A;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
 }
-.box-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px 16px;
-}
-.grid-item {
+
+.org-address {
     font-size: 11px;
+    color: #475569;
+    margin-top: 3px;
+    line-height: 1.45;
+    max-width: 340px;
+}
+
+.org-contact {
+    font-size: 10.5px;
+    color: #64748B;
+    margin-top: 3px;
+}
+
+.letterhead-right {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.doc-classification {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #991B1B;
+    text-transform: uppercase;
+}
+
+.doc-ref-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: #334155;
+    margin-top: 4px;
+}
+
+.letterhead-rule {
+    margin: 16px 0 18px 0;
+    border-top: 2px solid #0F172A;
+    border-bottom: 1px solid #CBD5E1;
+    height: 2px;
+}
+
+/* 2. Correspondence Header */
+.correspondence-block {
+    margin-bottom: 20px;
     display: flex;
     flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
 }
-.item-label {
+
+.corr-row {
+    display: grid;
+    grid-template-columns: 125px 1fr;
+    gap: 10px;
+    line-height: 1.45;
+}
+
+.corr-label {
     color: #64748B;
-    font-size: 10px;
-    margin-bottom: 1px;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    padding-top: 1px;
 }
-.item-value {
+
+.corr-value {
     color: #0F172A;
 }
 
-/* Tipografi Isi Dokumen (Hasil Parse Markdown) */
-.report-content :deep(h1) {
-    font-size: 18px;
+.status-text-final {
+    color: #047857;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+}
+
+.status-text-draft {
+    color: #B45309;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+}
+
+/* 3. Summary Table */
+.summary-section {
+    margin-bottom: 22px;
+}
+
+.section-caption {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #334155;
+    margin: 0 0 8px 0;
+}
+
+.summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    border: 1px solid #CBD5E1;
+}
+
+.summary-table th {
+    background: #F8FAFC;
+    color: #475569;
+    font-weight: 700;
+    text-align: left;
+    padding: 7px 10px;
+    border: 1px solid #E2E8F0;
+    width: 18%;
+}
+
+.summary-table td {
+    color: #0F172A;
+    padding: 7px 10px;
+    border: 1px solid #E2E8F0;
+    width: 32%;
+}
+
+.mono {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+/* 4. Report Body Typography */
+.report-body {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #1E293B;
+}
+
+.report-body :deep(h1) {
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    font-size: 16px;
     font-weight: 800;
     color: #0F172A;
+    margin: 20px 0 10px 0;
+    padding-bottom: 6px;
     border-bottom: 1px solid #E2E8F0;
-    padding-bottom: 8px;
-    margin-top: 24px;
-    margin-bottom: 12px;
-    text-transform: uppercase;
+    page-break-after: avoid;
 }
-.report-content :deep(h2) {
-    font-size: 14px;
-    font-weight: 800;
-    color: #1E293B;
-    margin-top: 20px;
-    margin-bottom: 8px;
-    text-transform: uppercase;
-    border-left: 3px solid #3B82F6;
-    padding-left: 8px;
+
+.report-body :deep(h2) {
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 18px 0 8px 0;
+    page-break-after: avoid;
 }
-.report-content :deep(h3) {
-    font-size: 12px;
+
+.report-body :deep(h3) {
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    font-size: 12.5px;
     font-weight: 700;
     color: #334155;
-    margin-top: 14px;
-    margin-bottom: 6px;
+    margin: 14px 0 6px 0;
+    page-break-after: avoid;
 }
-.report-content :deep(p) {
-    font-size: 12px;
-    color: #334155;
-    line-height: 1.6;
-    margin-top: 0;
-    margin-bottom: 10px;
+
+.report-body :deep(p) {
+    margin: 0 0 10px 0;
+    text-align: justify;
 }
-.report-content :deep(ul),
-.report-content :deep(ol) {
-    font-size: 12px;
-    color: #334155;
-    margin-top: 0;
-    margin-bottom: 12px;
-    padding-left: 20px;
-    line-height: 1.6;
+
+.report-body :deep(ul),
+.report-body :deep(ol) {
+    margin: 0 0 12px 0;
+    padding-left: 22px;
 }
-.report-content :deep(li) {
+
+.report-body :deep(li) {
     margin-bottom: 4px;
 }
-.report-content :deep(strong) {
-    color: #0F172A;
-    font-weight: 700;
-}
-.report-content :deep(hr) {
-    border: 0;
-    border-top: 1px dashed #CBD5E1;
-    margin: 18px 0;
+
+.report-body :deep(table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 16px 0;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 11px;
 }
 
-/* Kolom Tanda Tangan & Pengesahan */
-.doc-signature-section {
-    margin-top: 36px;
-    padding-top: 18px;
-    border-top: 1px solid #E2E8F0;
+.report-body :deep(th),
+.report-body :deep(td) {
+    border: 1px solid #CBD5E1;
+    padding: 6px 8px;
+    text-align: left;
+}
+
+.report-body :deep(th) {
+    background: #F8FAFC;
+    font-weight: 700;
+}
+
+/* 5. Sign-Off Block */
+.signoff-section {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid #CBD5E1;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
     page-break-inside: avoid;
 }
-.sign-meta {
-    margin-left: auto;
-    width: 280px;
+
+.signoff-closing {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    color: #334155;
+}
+
+.signature-space {
+    height: 48px;
+    border-bottom: 1px solid #94A3B8;
+    width: 220px;
+    margin-bottom: 8px;
+}
+
+.signoff-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0F172A;
+}
+
+.signoff-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.signoff-org {
+    font-size: 11.5px;
+    color: #475569;
+}
+
+.signoff-contact,
+.signoff-date {
+    font-size: 10.5px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.verification-box {
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    border-radius: 6px;
+    padding: 12px 14px;
+    min-width: 220px;
+    font-size: 10.5px;
+    line-height: 1.6;
+    color: #334155;
+}
+
+.verif-header {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #0F172A;
+    border-bottom: 1px solid #E2E8F0;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+}
+
+.legal-footer {
+    margin-top: 24px;
+    padding-top: 10px;
+    border-top: 1px solid #E2E8F0;
+    font-size: 9.5px;
+    line-height: 1.5;
+    color: #64748B;
     text-align: center;
 }
-.sign-city {
-    font-size: 11px;
-    color: #64748B;
-    margin-bottom: 4px;
-}
-.sign-role {
-    font-size: 11px;
-    font-weight: 700;
-    color: #0F172A;
-    margin-bottom: 12px;
-}
-.digital-stamp {
-    width: 180px;
-    height: 80px;
-    margin: 8px auto 14px auto;
-    border-radius: 6px;
+
+/* Letterhead Modal */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(2px);
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px dashed;
-    text-align: center;
-    transform: rotate(-2deg);
-}
-.stamp-final {
-    border-color: #059669;
-    background-color: #ECFDF5;
-    color: #065F46;
-}
-.stamp-draft {
-    border-color: #D97706;
-    background-color: #FFFBEB;
-    color: #92400E;
-}
-.stamp-inner {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-.stamp-icon {
-    font-size: 16px;
-    font-weight: 900;
-}
-.stamp-org {
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-}
-.stamp-status {
-    font-size: 10px;
-    font-weight: 800;
-}
-.stamp-date {
-    font-size: 7px;
-    opacity: 0.8;
-}
-.sign-name {
-    margin: 0;
-    font-size: 13px;
-    color: #0F172A;
-}
-.sign-credential {
-    margin: 2px 0 0 0;
-    font-size: 9px;
-    color: #64748B;
-    font-family: monospace;
-}
-.legal-disclaimer {
-    margin-top: 24px;
-    padding-top: 8px;
-    border-top: 1px solid #F1F5F9;
-    font-size: 8px;
-    color: #94A3B8;
-    text-align: justify;
-    line-height: 1.4;
+    z-index: 200;
+    padding: 16px;
 }
 
-/* ==========================================================================
-   CSS KHUSUS PENCETAKAN / PRINT MEDIA (A4 FORMAT)
-   ========================================================================== */
+.modal-box {
+    background: #FFFFFF;
+    border-radius: 10px;
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
+}
+
+.modal-title {
+    margin: 0 0 6px 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #0F172A;
+}
+
+.modal-desc {
+    margin: 0 0 18px 0;
+    font-size: 12.5px;
+    color: #64748B;
+    line-height: 1.5;
+}
+
+.form-group {
+    margin-bottom: 13px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 5px;
+}
+
+.form-group input[type='text'],
+.form-group textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 11px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+}
+
+.form-row-two {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.file-input {
+    width: 100%;
+    font-size: 12px;
+}
+
+.file-input::file-selector-button {
+    background: #0F172A;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 5px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 10px;
+}
+
+.remove-logo-check {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-weight: 500 !important;
+    color: #DC2626 !important;
+    cursor: pointer;
+}
+
+.field-error {
+    color: #DC2626;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.btn-cancel {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-save {
+    background: #0F172A;
+    border: none;
+    color: #FFFFFF;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Print Media Rules */
 @media print {
-    /* Hilangkan semua elemen browser dan toolbar navigasi */
     .no-print {
         display: none !important;
     }
 
-    body, .print-container {
-        background-color: #FFFFFF !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        color: #000000 !important;
+    .print-workspace {
+        background: #FFFFFF;
+        padding: 0;
     }
 
     .page-sheet {
-        box-shadow: none !important;
-        border-radius: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
-        max-width: 100% !important;
         width: 100% !important;
+        min-height: auto !important;
+        box-shadow: none !important;
+        border: none !important;
     }
 
-    /* Pastikan warna latar belakang dan garis tercetak */
     * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-    }
-
-    /* Hindari potongan halaman di tengah komponen penting */
-    .doc-letterhead,
-    .doc-reference-bar,
-    .executive-summary-box,
-    .doc-signature-section {
-        page-break-inside: avoid !important;
-    }
-
-    @page {
-        size: A4 portrait;
-        margin: 15mm 15mm 15mm 15mm;
     }
 }
 </style>

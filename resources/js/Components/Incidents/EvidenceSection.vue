@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
+import ConfirmModal from '@/Components/Common/ConfirmModal.vue';
 
 const props = defineProps({
     incident: {
@@ -19,14 +20,20 @@ const canDeleteEvidence = (evidence) => {
     return Boolean(user.value?.is_dpo || evidence.uploaded_by === user.value?.id);
 };
 
+const pendingDeleteEvidence = ref(null);
+
 const deleteEvidence = (evidence) => {
-    if (!confirm(`Delete evidence "${evidence.file_name}"? This action cannot be undone.`)) {
-        return;
-    }
+    pendingDeleteEvidence.value = evidence;
+};
+
+const confirmDeleteEvidence = () => {
+    if (!pendingDeleteEvidence.value) return;
+    const target = pendingDeleteEvidence.value;
+    pendingDeleteEvidence.value = null;
     router.delete(
         route('incidents.evidence.destroy', {
             id: props.incident.id,
-            evidenceId: evidence.id,
+            evidenceId: target.id,
         }),
         { preserveScroll: true }
     );
@@ -177,6 +184,15 @@ const formatDate = (dateStr) => {
                 </div>
             </div>
         </div>
+        <ConfirmModal
+            :show="Boolean(pendingDeleteEvidence)"
+            title="Delete Evidence"
+            :message="pendingDeleteEvidence ? `Delete evidence &quot;${pendingDeleteEvidence.file_name}&quot;? This action cannot be undone.` : ''"
+            confirm-label="Delete"
+            variant="danger"
+            @confirm="confirmDeleteEvidence"
+            @cancel="pendingDeleteEvidence = null"
+        />
     </div>
 </template>
 

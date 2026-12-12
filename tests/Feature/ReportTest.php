@@ -310,6 +310,7 @@ class ReportTest extends TestCase
             ->has('incident')
             ->has('draft')
             ->has('htmlContent')
+            ->has('organization')
             ->where('draft.id', $draft->id)
         );
     }
@@ -336,5 +337,34 @@ class ReportTest extends TestCase
         $this->actingAs($this->management)
             ->get("/incidents/{$this->incident->id}/reports/{$draft->id}/print")
             ->assertForbidden();
+    }
+
+    /**
+     * Skenario 12: DPO dapat mengubah kop surat organisasi, sedangkan non-DPO ditolak 403.
+     */
+    public function test_dpo_can_customize_organization_letterhead_and_non_dpo_is_forbidden(): void
+    {
+        $this->actingAs($this->itStaff)
+            ->post('/organization/letterhead', [
+                'name' => 'Unauthorized Rename',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($this->dpo)
+            ->post('/organization/letterhead', [
+                'name' => 'Acme Digital Holdings Pte. Ltd.',
+                'address' => '10 Marina Boulevard, Singapore 018983',
+                'phone' => '+65 6123 4567',
+                'website' => 'https://acme.sg',
+                'dpo_title' => 'Chief Data Protection Officer',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $this->dpo->organization_id,
+            'name' => 'Acme Digital Holdings Pte. Ltd.',
+            'phone' => '+65 6123 4567',
+            'dpo_title' => 'Chief Data Protection Officer',
+        ]);
     }
 }
