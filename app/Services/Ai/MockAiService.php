@@ -135,6 +135,28 @@ class MockAiService implements AiServiceInterface
      */
     public function generateReportNarration(Incident $incident, ReportType $type): string
     {
-        return "AI Enhanced Narration: Comprehensive incident forensics and legal compliance analysis prepared for {$type->label()}.";
+        $startTime = microtime(true);
+
+        $content = "# AI-DRAFTED {$type->label()}\n\n"
+            . "## 1. Executive Context\n"
+            . "This AI-assisted compliance narrative has been synthesized for **{$incident->code}** ({$incident->title}) affecting **{$incident->affected_system}**.\n\n"
+            . "## 2. Forensic Summary & Remediation\n"
+            . "{$incident->description}\n\n"
+            . "All forensic artifacts were sanitized prior to AI synthesis in compliance with organizational privacy controls.";
+
+        AiRequestLog::create([
+            'incident_id' => $incident->id,
+            'feature' => AiFeature::REPORT_DRAFTING,
+            'provider' => 'MOCK',
+            'model' => 'mock-report-drafter-v1',
+            'prompt_tokens' => 180,
+            'completion_tokens' => 120,
+            'total_tokens' => 300,
+            'latency_ms' => (int) round((microtime(true) - $startTime) * 1000) + 95,
+            'status' => AiRequestStatus::SUCCESS,
+            'occurred_at' => now(),
+        ]);
+
+        return $content;
     }
 }
