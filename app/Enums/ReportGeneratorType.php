@@ -10,8 +10,8 @@ enum ReportGeneratorType: string
     public function label(): string
     {
         return match ($this) {
-            self::AI => 'Dihasilkan oleh AI',
-            self::TEMPLATE => 'Dihasilkan dari Template Standar',
+            self::AI => 'AI Generated',
+            self::TEMPLATE => 'Standard Template',
         };
     }
 }

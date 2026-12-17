@@ -10,8 +10,8 @@ enum ReportStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::DRAFT => 'Draf (Dapat Diedit)',
-            self::FINAL => 'Final (Terkunci)',
+            self::DRAFT => 'Draft (Editable)',
+            self::FINAL => 'Final (Locked)',
         };
     }
 }
