@@ -11,9 +11,9 @@ enum ReportType: string
     public function label(): string
     {
         return match ($this) {
-            self::PDPC => 'Laporan Regulator (UU PDP)',
-            self::INDIVIDUAL => 'Pemberitahuan Individu Terdampak',
-            self::EXECUTIVE => 'Ringkasan Eksekutif Manajemen',
+            self::PDPC => 'Regulator Report (PDPC)',
+            self::INDIVIDUAL => 'Individual Notification',
+            self::EXECUTIVE => 'Executive Summary',
         };
     }
 }

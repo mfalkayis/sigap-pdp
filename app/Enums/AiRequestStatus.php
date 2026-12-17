@@ -11,9 +11,9 @@ enum AiRequestStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::SUCCESS => 'Berhasil (200 OK)',
-            self::FAILED => 'Gagal / Ditolak',
-            self::TIMEOUT => 'Batas Waktu Terlampaui (> 45s)',
+            self::SUCCESS => 'Success (200 OK)',
+            self::FAILED => 'Failed / Rejected',
+            self::TIMEOUT => 'Timeout Exceeded (> 45s)',
         };
     }
 }
