@@ -11,9 +11,9 @@ enum AiFeature: string
     public function label(): string
     {
         return match ($this) {
-            self::TIMELINE_EXTRACTION => 'Ekstraksi Linimasa Forensik',
-            self::RISK_ASSESSMENT => 'Rekomendasi Penilaian Risiko',
-            self::REPORT_DRAFTING => 'Penyusunan Draf Laporan Hukum',
+            self::TIMELINE_EXTRACTION => 'Forensic Timeline Extraction',
+            self::RISK_ASSESSMENT => 'Risk Assessment Recommendation',
+            self::REPORT_DRAFTING => 'Compliance Report Drafting',
         };
     }
 }
