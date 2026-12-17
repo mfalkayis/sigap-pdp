@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.2] - 2026-12-17
+
+### Fixed
+- Translated remaining Indonesian enum `label()` strings (`ReportType`, `ReportStatus`, `ReportGeneratorType`, `AiFeature`, `AiRequestStatus`) to 100% English so flash notifications and report labels are completely consistent.
+
+---
+
 ## [1.2.1] - 2026-12-13
 
 ### Performance
