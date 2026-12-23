@@ -87,7 +87,10 @@ const submit = () => {
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="password">Password</label>
+                    <div class="label-row">
+                        <label class="form-label" for="password">Password</label>
+                        <Link :href="route('password.request')" class="forgot-link">Forgot password?</Link>
+                    </div>
                     <input
                         id="password"
                         v-model="form.password"
@@ -138,6 +141,24 @@ const submit = () => {
 }
 .back-home:hover {
     color: #0F172A;
+}
+.label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+.label-row .form-label {
+    margin-bottom: 0;
+}
+.forgot-link {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #2563EB;
+    text-decoration: none;
+}
+.forgot-link:hover {
+    text-decoration: underline;
 }
 .login-card {
     background: #FFFFFF;

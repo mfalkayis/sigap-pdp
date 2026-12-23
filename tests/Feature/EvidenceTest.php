@@ -116,7 +116,7 @@ class EvidenceTest extends TestCase
             'created_by' => $itStaff->id,
         ]);
 
-        $rawNarrative = "Customer user john.doe@example.com with NIK 3201012345670001 was queried.";
+        $rawNarrative = "Customer user john.doe@example.com with NIK 3201012345670001, NRIC S1234567A, card 4532-1234-5678-9012, and phone +62 812-3456-7890 was queried.";
 
         $response = $this->actingAs($itStaff)->post("/incidents/{$incident->id}/evidence", [
             'type' => 'NARRATIVE',
@@ -134,6 +134,9 @@ class EvidenceTest extends TestCase
         $this->assertNotNull($evidence);
         $this->assertStringNotContainsString('john.doe@example.com', $evidence->masked_content);
         $this->assertStringContainsString('j***@example.com', $evidence->masked_content);
+        $this->assertStringNotContainsString('S1234567A', $evidence->masked_content);
+        $this->assertStringNotContainsString('4532-1234-5678-9012', $evidence->masked_content);
+        $this->assertStringNotContainsString('+62 812-3456-7890', $evidence->masked_content);
     }
 
     /**

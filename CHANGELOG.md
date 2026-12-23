@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.3] - 2026-12-23
+
+### Added
+- **Self-Service Password Reset (`/forgot-password` & `/reset-password/{token}`)**: Added `ForgotPassword.vue`, `ResetPassword.vue`, rate-limited reset link/update endpoints (`throttle:5,1`), lockout clearing, and audit logging.
+- **Anti-Bot Registration Honeypot**: Added hidden `website` honeypot validation (`nullable|max:0`) on `AuthController::register()` and `Register.vue` alongside existing rate limiting.
+
+### Security
+- **Extended PII Masking (`DataMaskingService`)**: Added masking patterns for Singapore NRIC/FIN (`S*****67A`), hyphen/space-formatted credit cards, and international/local phone numbers (`+62`).
+- **Strict Markdown-to-HTML Sanitization on Print/PDF**: Configured `Str::markdown()` in `ReportController::printView()` with `html_input => 'strip'` and `allow_unsafe_links => false` to prevent XSS.
+
+---
+
 ## [1.2.2] - 2026-12-17
 
 ### Fixed
