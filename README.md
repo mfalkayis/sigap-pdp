@@ -86,7 +86,7 @@ docker compose run --rm node node ./node_modules/vite/bin/vite.js build
 docker compose exec -T app php artisan test
 ```
 
-Seluruh **74 pengujian otomatis** mencakup autentikasi & RBAC, isolasi multi-tenant, Google OAuth, verifikasi email, masking PII & ekstraksi AI, asesmen 72 jam, pelaporan PDF, audit log, dan integrasi Midtrans.
+Seluruh **82 pengujian otomatis** mencakup autentikasi & RBAC, honeypot registrasi, reset kata sandi mandiri, isolasi multi-tenant, Google OAuth, verifikasi email, masking PII & ekstraksi AI, asesmen 72 jam, pelaporan PDF (sanitasi XSS), audit log, dan integrasi Midtrans.
 
 ---
 
