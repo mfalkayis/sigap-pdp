@@ -391,4 +391,27 @@ class ReportTest extends TestCase
             'feature' => \App\Enums\AiFeature::REPORT_DRAFTING->value,
         ]);
     }
+
+    /**
+     * Skenario 14: Print view menyensor tag HTML mentah & tautan berbahaya (XSS Hardening).
+     */
+    public function test_print_view_strips_raw_html_and_unsafe_links(): void
+    {
+        $draft = ReportDraft::create([
+            'incident_id' => $this->incident->id,
+            'type' => ReportType::PDPC,
+            'content' => "# Safe Heading\n\n<script>alert('xss')</script>\n\n[Click](javascript:alert(1))",
+            'status' => ReportStatus::FINAL,
+            'created_by' => $this->dpo->id,
+        ]);
+
+        $response = $this->actingAs($this->dpo)
+            ->get("/incidents/{$this->incident->id}/reports/{$draft->id}/print");
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Reports/Print')
+            ->where('htmlContent', fn ($html) => ! str_contains($html, '<script>') && ! str_contains($html, 'javascript:'))
+        );
+    }
 }

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -51,11 +52,13 @@ class AuthController extends Controller
     public function register(Request $request): RedirectResponse
     {
         $validated = $request->validate([
+            'website' => ['nullable', 'max:0'],
             'name' => ['required', 'string', 'max:150'],
             'organization_name' => ['nullable', 'string', 'max:150'],
             'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
+            'website.max' => 'Automated submission rejected.',
             'email.unique' => 'This email is already registered.',
         ]);
 
@@ -335,5 +338,86 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    /**
+     * Menampilkan formulir lupa kata sandi mandiri (Forgot Password).
+     */
+    public function showForgotPasswordForm(): InertiaResponse
+    {
+        return Inertia::render('Auth/ForgotPassword');
+    }
+
+    /**
+     * Mengirimkan tautan reset kata sandi ke email pengguna.
+     */
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        $status = Password::sendResetLink($request->only('email'));
+
+        if ($status === Password::RESET_LINK_SENT) {
+            return back()->with('success', 'We have emailed your password reset link.');
+        }
+
+        throw ValidationException::withMessages([
+            'email' => __($status),
+        ]);
+    }
+
+    /**
+     * Menampilkan formulir pengaturan kata sandi baru dari tautan reset.
+     */
+    public function showResetPasswordForm(Request $request, string $token): InertiaResponse
+    {
+        return Inertia::render('Auth/ResetPassword', [
+            'token' => $token,
+            'email' => (string) $request->query('email', ''),
+        ]);
+    }
+
+    /**
+     * Memproses pembaruan kata sandi baru melalui token reset yang valid.
+     */
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill([
+                    'password' => $password,
+                    'remember_token' => Str::random(60),
+                    'failed_attempts' => 0,
+                    'locked_until' => null,
+                ])->save();
+
+                AuditLogger::record(
+                    action: 'password_reset_self',
+                    entityType: 'User',
+                    entityId: $user->id,
+                    detail: ['email' => $user->email],
+                    actorId: $user->id,
+                    organizationId: $user->organization_id
+                );
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()->route('login')
+                ->with('success', 'Your password has been reset. Please sign in with your new password.');
+        }
+
+        throw ValidationException::withMessages([
+            'email' => __($status),
+        ]);
     }
 }

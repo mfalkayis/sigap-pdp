@@ -14,6 +14,7 @@ const page = usePage();
 const flashError = computed(() => page.props.flash?.error);
 
 const form = useForm({
+    website: '',
     name: '',
     organization_name: '',
     email: '',
@@ -70,6 +71,19 @@ const submit = () => {
                 <div class="auth-divider"><span>or register with email</span></div>
 
                 <form @submit.prevent="submit">
+                    <!-- Anti-bot honeypot field (must remain empty) -->
+                    <div class="hp-field" aria-hidden="true">
+                        <label for="website">Website</label>
+                        <input
+                            id="website"
+                            v-model="form.website"
+                            type="text"
+                            name="website"
+                            tabindex="-1"
+                            autocomplete="off"
+                        />
+                    </div>
+
                     <div class="form-group">
                         <label class="form-label" for="name">Full Name</label>
                         <input
@@ -156,6 +170,15 @@ const submit = () => {
     justify-content: center;
     background-color: var(--sigap-surface-subtle);
     padding: 24px;
+}
+.hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
 }
 .auth-stack {
     width: 100%;
