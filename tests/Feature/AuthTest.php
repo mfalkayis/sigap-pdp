@@ -155,4 +155,54 @@ class AuthTest extends TestCase
         $response->assertSessionHasErrors('email');
         $this->assertStringContainsString('Too many login attempts', session('errors')->first('email'));
     }
+
+    /**
+     * Skenario 9: Honeypot anti-bot menolak pendaftaran otomatis bila field tersembunyi website terisi.
+     */
+    public function test_registration_honeypot_rejects_automated_bot_submission(): void
+    {
+        $response = $this->post('/register', [
+            'website' => 'https://spam-bot.example.com',
+            'name' => 'Bot User',
+            'email' => 'bot@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertSessionHasErrors('website');
+        $this->assertDatabaseMissing('users', ['email' => 'bot@example.com']);
+    }
+
+    /**
+     * Skenario 10: Pengguna dapat mengakses halaman lupa kata sandi dan mereset kata sandi dengan token valid.
+     */
+    public function test_user_can_reset_password_via_self_service_flow(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'reset_dpo@sigap.test',
+            'password' => bcrypt('oldpassword123'),
+            'role' => UserRole::DPO,
+            'failed_attempts' => 5,
+            'locked_until' => now()->addMinutes(15),
+        ]);
+
+        $this->get('/forgot-password')->assertOk();
+
+        $token = \Illuminate\Support\Facades\Password::createToken($user);
+
+        $this->get("/reset-password/{$token}?email={$user->email}")->assertOk();
+
+        $response = $this->post('/reset-password', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'newsecurepass123',
+            'password_confirmation' => 'newsecurepass123',
+        ]);
+
+        $response->assertRedirect('/login');
+        $user->refresh();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('newsecurepass123', $user->password));
+        $this->assertEquals(0, $user->failed_attempts);
+        $this->assertNull($user->locked_until);
+    }
 }

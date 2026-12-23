@@ -151,8 +151,11 @@ class ReportController extends Controller
 
         $draft = ReportDraft::where('incident_id', $incident->id)->findOrFail($draftId);
 
-        // Konversi markdown laporan menjadi semantic HTML menggunakan parser bawaan Laravel
-        $htmlContent = \Illuminate\Support\Str::markdown($draft->content);
+        // Konversi markdown laporan menjadi semantic HTML secara aman (strip raw HTML & unsafe links)
+        $htmlContent = \Illuminate\Support\Str::markdown($draft->content, [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
         $org = $request->user()->organization;
 
         return Inertia::render('Reports/Print', [
